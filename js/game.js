@@ -211,6 +211,7 @@
       this.post.setSize(window.innerWidth, window.innerHeight, 1.5);
       this.isMobile = (window.matchMedia && window.matchMedia('(pointer: coarse)').matches) || window.innerWidth < 860;
       if (this.post) { this.post.isMobile = this.isMobile; this.post.setQuality(this.quality); }
+      if (FS.applyTouchPadVisibility) FS.applyTouchPadVisibility();
     },
 
     cycleQuality() {
@@ -552,13 +553,17 @@
         const t = FS.PARTY_TEMPLATES[p.id] || FS.PARTY_TEMPLATES.xiaolongnv;
         const baseLv = t.lv || 6;
         const lvFromExp = Math.floor(Math.sqrt(Math.max(0, (p.exp || 0) - (t.exp || 0)) / 95));
-        // 经验驱动成长（不使 levelSync 同步后的等级回落），上限 Lv.41
+        // v40: 经验驱动成长（上限 Lv.41），中后期按 D.levels 曲线比例同步成长，消除队友后期数值落后 5~8 倍断层
         p.lv = Math.max(1, Math.min(41, Math.max(p.lv || baseLv, baseLv + lvFromExp)));
-        p.maxHp = t.maxHp + (p.lv - baseLv) * 7;
-        p.maxMp = t.maxMp + (p.lv - (t.lv || 6)) * 4;
-        p.at = t.at + (p.lv - (t.lv || 6)) * 3;
-        p.df = t.df + (p.lv - (t.lv || 6)) * 2;
-        p.spd = (t.spd || 14) + Math.max(0, p.lv - (t.lv || 6));
+        const refRow = D.levels.find(r => r[0] === p.lv) || D.levels[D.levels.length - 1];
+        const ratio = p.id === 'yangjian' ? { hp: 0.84, at: 0.92, df: 0.85, mp: 1.05 }
+          : (p.id === 'jiangziya' ? { hp: 0.72, at: 0.74, df: 0.76, mp: 1.35 }
+            : { hp: 0.78, at: 0.78, df: 0.80, mp: 1.25 });
+        p.maxHp = Math.max(t.maxHp + (p.lv - baseLv) * 8, Math.round(refRow[1] * ratio.hp));
+        p.maxMp = Math.max(t.maxMp + (p.lv - baseLv) * 4, Math.round((24 + p.lv * 3.5) * ratio.mp));
+        p.at = Math.max(t.at + (p.lv - baseLv) * 3, Math.round(refRow[3] * ratio.at));
+        p.df = Math.max(t.df + (p.lv - baseLv) * 2, Math.round(refRow[4] * ratio.df));
+        p.spd = (t.spd || 14) + Math.max(0, p.lv - baseLv);
       } else {
         let lv = 1, row = D.levels[0];
         for (const r of D.levels) {
@@ -570,7 +575,7 @@
         p.maxHp = r2[1];
         p.at = r2[3];
         p.df = r2[4];
-        p.spd = p.spd || 12;
+        p.spd = 12 + Math.floor((p.lv - 1) * 0.75);
         p.maxMp = 24 + p.lv * 3;
       }
       p.mp = FS.clamp(p.mp == null ? p.maxMp : p.mp, 0, p.maxMp);
@@ -679,9 +684,9 @@
       if (FS.disposeVoxelGeoCache) FS.disposeVoxelGeoCache();
       for (const n of this.npcs) if (n.actor) { this.actorsGroup.remove(n.actor.group); n.actor.dispose(); }
       this.npcs = [];
-      for (const c of this.chests) this.actorsGroup.remove(c.obj.group);
+      for (const c of this.chests) { this.actorsGroup.remove(c.obj.group); if (c.obj && c.obj.dispose) c.obj.dispose(); }
       this.chests = [];
-      for (const h of this.hiddens) this.actorsGroup.remove(h.obj.group);
+      for (const h of this.hiddens) { this.actorsGroup.remove(h.obj.group); if (h.obj && h.obj.dispose) h.obj.dispose(); }
       this.hiddens = [];
       for (const pr of this.props) { this.actorsGroup.remove(pr.group); if (pr.actor && pr.actor.dispose) pr.actor.dispose(); }
       this.props = [];
@@ -803,7 +808,7 @@
       const mobjs = D.mobj[String(mid)] || [];
       await Promise.all(mobjs.slice(0, 40).map(m => {
         const note = m.note || '';
-        const isTransparentSlot = m.img === 'object_003.png' && (m.type === 1 || m.type === 8 || /透明|码头|开关|荷叶/.test(note));
+        const isTransparentSlot = m.img === 'object_003.png'; // v40: object_003.png 实测全透明(alpha=0)，全部跳过防漏网船只生成黑盒
         if (isTransparentSlot) return Promise.resolve();
         const isFlatGroundObj = (m.type === 2 || m.type === 3 || m.type === 8 || /桥|码头|瀑布|荷叶/.test(note));
         const makeP = isFlatGroundObj
@@ -882,18 +887,22 @@
       const p = this.heroActor.group.position;
       const [tx, ty] = FS.World.tileCenter(p.x, p.z, this.world);
       this.ensureParty();
-      const chLabel = this.flags.ch3_complete ? '全三章通关'
+      const chLabel = (this.flags.chapter3_complete || this.flags.ch3_complete) ? '全三章通关'
         : (this.flags.chapter2_complete ? '第三章·伐纣封神'
           : (this.flags.chapter1_complete ? '第二章·幽冥炼心' : '第一章·闹东海'));
       const mapName = (this.mapMeta && (this.mapMeta.name || this.mapMeta.desc)) || ('地图 ' + this.mapId);
       const ok = FS.saveGame({
-        saveVersion: 3, player: this.player, party: this.party, partyReserve: this.partyReserve || [],
+        saveVersion: 4, player: this.player, party: this.party, partyReserve: this.partyReserve || [],
         inv: this.inv, flags: this.flags, bestiary: this.bestiary || {}, mapId: this.mapId, mapName, chapterLabel: chLabel,
+        difficultyId: FS.getDifficultyId ? FS.getDifficultyId() : 'normal',
         tx, ty, dir: this.heroActor.dirKey, camYaw: this.camYaw
       }, slot || 0);
       if (showToast) {
         const slotName = (slot >= 1 && slot <= 3) ? ('存档位 ' + slot) : '自动存档';
-        this.ui.toast(ok ? `进度已保存到「${slotName}」` : '存档失败（浏览器禁用了本地存储）');
+        this.ui.toast(ok ? `进度已保存到「${slotName}」` : '存档失败（存储空间已满或被浏览器禁用）');
+      } else if (!ok && !this._saveQuotaWarned) {
+        this._saveQuotaWarned = true;
+        this.ui.toast('自动存档失败：本地存储空间不足或已禁用');
       }
       $('btn-continue').disabled = !FS.hasSave();
       return ok;
@@ -903,6 +912,7 @@
       const s = FS.loadGame(slot !== undefined ? slot : 0);
       if (!s) { this.ui.toast('该槽位还没有存档'); return false; }
       this.inv = s.inv || {}; this.flags = s.flags || {};
+      if (s.difficultyId && FS.setDifficulty) FS.setDifficulty(s.difficultyId);
       this.bestiary = (s.bestiary && typeof s.bestiary === 'object') ? s.bestiary : {};
       this.partyReserve = Array.isArray(s.partyReserve) ? s.partyReserve : [];
       const rawParty = Array.isArray(s.party) && s.party.length ? s.party : [s.player || this.player];
@@ -999,7 +1009,8 @@
       if (!busy && (ax || ay) && this.warpCooldown <= 0) {
         const px = h.group.position.x, pz = h.group.position.z;
         for (const wr of this.warps) {
-          const rad = wr.w.type === 2 ? 0.8 : 0.55;
+          const srcBlocked = this.world && !FS.World.isWalkable(this.world, wr.x, wr.z, 0.05);
+          const rad = (wr.w.type === 2 || srcBlocked) ? 0.88 : 0.55;
           if (Math.hypot(px - wr.x, pz - wr.z) < rad) {
             this.triggerWarp(wr.w);
             break;

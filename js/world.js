@@ -46,7 +46,7 @@
       shadowTint: [0.98, 1.0, 1.02], highTint: [1.02, 1.0, 0.97]
     }
   };
-  FS.stylePresetId = localStorage.getItem('fsb_style_preset') || 'octopath';
+  try { FS.stylePresetId = localStorage.getItem('fsb_style_preset') || 'octopath'; } catch (e) { FS.stylePresetId = 'octopath'; }
 
   function resolveGid(md, gid) {
     for (let s = 0; s < md.ts.length; s++) {

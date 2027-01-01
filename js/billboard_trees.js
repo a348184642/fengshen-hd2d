@@ -121,16 +121,15 @@
       planes.push({ mesh: fim, items: fItems });
     }
 
-    let lastYaw = 1e9;
+    let lastYaw = 1e9, lastCamX = 1e9, lastCamZ = 1e9;
     return {
       group,
       update(camPos) {
-        if (!camPos) return;
-        // 树木与花苗均为圆柱广告牌：仅绕世界 Y 轴对齐镜头方位（yaw 不变时跳过重写矩阵）
+        if (!camPos || !planes.length) return;
         const first = planes[0] && planes[0].items[0];
         const refX = first ? first.x : 0, refZ = first ? first.z : 0;
         const yawCheck = Math.atan2(camPos.x - refX, camPos.z - refZ);
-        // 视角有明显转动或实例位置随相机相对方向变化时更新；圆柱广告牌逐棵朝向各自相机方位，直接每帧计算（~0.3ms）
+        if (Math.abs(yawCheck - lastYaw) < 0.002 && Math.abs(camPos.x - lastCamX) < 0.02 && Math.abs(camPos.z - lastCamZ) < 0.02) return;
         for (const layer of planes) {
           const im = layer.mesh, items = layer.items;
           for (let i = 0; i < items.length; i++) {
@@ -144,7 +143,7 @@
           }
           im.instanceMatrix.needsUpdate = true;
         }
-        lastYaw = yawCheck;
+        lastYaw = yawCheck; lastCamX = camPos.x; lastCamZ = camPos.z;
       },
       dispose() {
         for (const p of planes) {

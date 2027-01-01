@@ -57,11 +57,12 @@
         if (this.onKey) this.onKey(k, e);
       });
       window.addEventListener('keyup', e => {
-        this.down[this.norm(e.code)] = false;
+        const code = e.code || e.key || '';
+        this.down[this.norm(code === ' ' ? 'Space' : code)] = false;
       });
       window.addEventListener('blur', () => { this.down = {}; });
       // 触屏
-      FS.touchPadMode = localStorage.getItem('fsb_touchpad_mode') || 'auto';
+      try { FS.touchPadMode = localStorage.getItem('fsb_touchpad_mode') || 'auto'; } catch (e) { FS.touchPadMode = 'auto'; }
       FS.applyTouchPadVisibility = function (forceVisible) {
         const tp = document.getElementById('touch-pad');
         if (!tp) return;
@@ -267,10 +268,19 @@
     try { const s = localStorage.getItem(FS.SAVE_SLOT_KEYS[idx]); return s ? JSON.parse(s) : null; }
     catch (e) { return null; }
   };
+  FS.deleteSaveSlot = function (slot) {
+    const idx = (slot >= 0 && slot <= 3) ? slot : 0;
+    try { localStorage.removeItem(FS.SAVE_SLOT_KEYS[idx]); return true; }
+    catch (e) { return false; }
+  };
   FS.listSaveSlots = function () {
     return FS.SAVE_SLOT_KEYS.map((key, idx) => {
-      const s = FS.loadGame(idx);
-      return { slot: idx, label: idx === 0 ? '自动存档' : ('存档位 ' + idx), data: s };
+      let raw = null, corrupted = false, s = null;
+      try { raw = localStorage.getItem(key); } catch (e) { raw = null; }
+      if (raw) {
+        try { s = JSON.parse(raw); } catch (e) { corrupted = true; s = null; }
+      }
+      return { slot: idx, label: idx === 0 ? '自动存档' : ('存档位 ' + idx), data: s, corrupted };
     });
   };
 

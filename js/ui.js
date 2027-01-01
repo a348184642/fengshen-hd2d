@@ -969,8 +969,8 @@
       for (const [id, num] of Object.entries(g.inv)) {
         const it = D.items[id];
         if (!it || num <= 0) continue;
-        if (it.type === 2 && it.eq) equips.push(it);
-        if (it.type === 3) equips.push(it);
+        // v40: 开放全量兵器(type=2)与防具(type=3)，不再因 eq=0 隐藏小龙女/杨戬/姜子牙专属装备
+        if (it.type === 2 || it.type === 3) equips.push(it);
       }
       if (!equips.length) items.push({ label: '背包里还没有可装备的兵器防具（去武器店/防具店看看吧）', disabled: true });
       const curArmBonus = p.armor && D.items[String(p.armor)] ? (D.items[String(p.armor)].val || 0) : 0;
@@ -1004,10 +1004,19 @@
           return this.openEquipMenu(g, p);
         }
         if (it && it.id) {
-          if (it.type === 2) { p.weapon = it.id; p.weaponBonus = null; p.weaponLabel = null; } else p.armor = it.id;
+          const isW = it.type === 2;
+          const ownCnt = g.inv[String(it.id)] || 0;
+          const otherWearers = (g.party || []).filter(m => m.id !== p.id && (isW ? m.weapon === it.id : m.armor === it.id));
+          let swappedFrom = null;
+          if (otherWearers.length >= ownCnt && otherWearers.length > 0) {
+            swappedFrom = otherWearers[0];
+            if (isW) { swappedFrom.weapon = 0; swappedFrom.weaponBonus = null; swappedFrom.weaponLabel = null; }
+            else swappedFrom.armor = 0;
+          }
+          if (isW) { p.weapon = it.id; p.weaponBonus = null; p.weaponLabel = null; } else p.armor = it.id;
           FS.Audio.sfx('item');
           g.updateHUD(); g.saveNow();
-          this.toast(`${p.name} 已装备：${it.name}`);
+          this.toast(swappedFrom ? `${p.name} 换上了 ${it.name}（已从 ${swappedFrom.name} 卸下）` : `${p.name} 已装备：${it.name}`);
           return this.openEquipMenu(g, p);
         }
         return this.openFieldMenu(g);
@@ -1019,7 +1028,7 @@
       const castables = [];
       for (const m of party) {
         const skills = m.skills || [];
-        if (skills.includes('tiShen')) castables.push({ caster: m, id: 'tiShen', name: '提神术', mpCost: 3, target: 'ally', desc: `${m.name} 施展：耗 3 MP，回复一名队友约 24~42 点气血` });
+        if (skills.includes('tiShen')) castables.push({ caster: m, id: 'tiShen', name: '提神术', mpCost: 6, target: 'ally', desc: `${m.name} 施展：耗 6 MP，回复一名队友气血` });
         if (skills.includes('jieDu')) castables.push({ caster: m, id: 'jieDu', name: '解毒术', mpCost: 3, target: 'ally', desc: `${m.name} 施展：耗 3 MP，解除一名队友的中毒状态` });
         if (skills.includes('qiangShen')) castables.push({ caster: m, id: 'qiangShen', name: '强神术', mpCost: 20, target: 'all', desc: `${m.name} 施展：耗 20 MP，为全队回复气血` });
         if (skills.includes('ganLuShu')) castables.push({ caster: m, id: 'ganLuShu', name: '回春甘露', mpCost: 14, target: 'all', curePoison: true, desc: `${m.name} 施展：耗 14 MP，全队回血并解除中毒` });
@@ -1087,6 +1096,9 @@
       const items = slots.map(sl => {
         if (isSave && sl.slot === 0) return null;
         const d = sl.data;
+        if (sl.corrupted) {
+          return { label: `${sl.label}（数据损坏）`, right: isSave ? '覆盖修复' : '无法读取', disabled: !isSave, value: sl.slot, desc: isSave ? '点击用当前进度覆盖损坏的存档' : '存档数据已损坏，可在存档菜单中覆盖或清空' };
+        }
         if (!d) {
           return { label: `${sl.label}（空）`, right: isSave ? '点击写入' : '无记录', disabled: !isSave, value: sl.slot, desc: isSave ? '将当前队伍、行囊与剧情进度保存到该槽位' : '此存档位为空' };
         }
@@ -1102,6 +1114,10 @@
           desc: isSave ? '点击覆盖此存档位' : '点击读取此存档位'
         };
       }).filter(Boolean);
+      const hasAnyFilled = slots.some(sl => sl.slot >= 1 && (sl.data || sl.corrupted));
+      if (isSave && hasAnyFilled) {
+        items.push({ label: '清空某个手动存档位…', right: '删除', value: 'delete_mode', desc: '选择一个手动存档位并清除其数据' });
+      }
       items.push({ label: '返回', value: 'back' });
       return this.openMenu({
         title: isSave ? '保存进度 · 选择存档位' : '读取进度 · 选择存档位',
@@ -1109,6 +1125,19 @@
         items
       }).then(slot => {
         if (slot === 'back' || slot == null) return this.openFieldMenu(g);
+        if (slot === 'delete_mode') {
+          const delItems = slots.filter(sl => sl.slot >= 1 && (sl.data || sl.corrupted)).map(sl => ({
+            label: `删除 ${sl.label}` + (sl.corrupted ? '（损坏）' : ''), value: sl.slot, desc: '确认清空该存档位（不可撤销）'
+          }));
+          delItems.push({ label: '取消', value: 'back' });
+          return this.openMenu({ title: '选择要清空的存档位', items: delItems }).then(ds => {
+            if (ds && ds !== 'back' && FS.deleteSaveSlot) {
+              FS.deleteSaveSlot(ds);
+              this.toast(`已清空存档位 ${ds}`);
+            }
+            return this.openSaveSlotMenu(g, 'save');
+          });
+        }
         if (isSave) {
           g.saveNow(true, slot);
           return this.openSaveSlotMenu(g, 'save');
@@ -1170,7 +1199,7 @@
           if (it.type === 2 && it.eq) {
           const curVal = g.player.weaponBonus != null ? g.player.weaponBonus : (g.player.weapon && D.items[String(g.player.weapon)] ? (D.items[String(g.player.weapon)].val || 0) : -1);
           if (it.val >= curVal) { g.player.weapon = it.id; g.player.weaponBonus = null; g.player.weaponLabel = null; equippedNow = true; }
-          } else if (it.type === 3) {
+          } else if (it.type === 3 && !/靴|鞋|履/.test(it.name || '')) {
             const curA = g.player.armor && D.items[String(g.player.armor)] ? (D.items[String(g.player.armor)].val || 0) : -1;
             if (it.val >= curA) { g.player.armor = it.id; equippedNow = true; }
           }

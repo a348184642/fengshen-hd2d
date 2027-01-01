@@ -10,28 +10,28 @@
     sweep: { id: 'sweep', name: '横扫千军', cost: 3, mpCost: 0, target: 'allEnemies', kind: 'sweep', fx: 'sweep', desc: '挥舞混天绫席卷全场，消耗3战气对敌方全体造成物理一击（受护盾减伤）' },
     qianKun: { id: 'qianKun', name: '乾坤一掷', cost: 4, mpCost: 0, target: 'enemy', kind: 'qianKun', fx: 'qianKun', desc: '祭出乾坤圈重创单体（2.35倍伤害），消耗4战气，取消目标不扣战气' },
     focus: { id: 'focus', name: '凝神聚气', cost: 0, mpCost: 0, target: 'self', kind: 'focus', fx: 'buff', desc: '不耗战气，凝神回气 +4，并恢复少量气血' },
-    tiShen: { id: 'tiShen', name: '提神术', cost: 0, mpCost: 3, target: 'ally', kind: 'tiShen', fx: 'heal', desc: '小龙女法术：耗3 MP，回复我方单体气血（约24~40点）' },
+    tiShen: { id: 'tiShen', name: '提神术', cost: 0, mpCost: 6, target: 'ally', kind: 'tiShen', fx: 'heal', desc: '小龙女法术：耗6 MP，回复我方单体气血（随等级提升）' },
     jieDu: { id: 'jieDu', name: '解毒术', cost: 0, mpCost: 3, target: 'ally', kind: 'jieDu', fx: 'heal', desc: '小龙女法术：耗3 MP，解除我方单体中毒状态' },
-    raoHun: { id: 'raoHun', name: '扰魂术', cost: 0, mpCost: 6, target: 'enemy', kind: 'raoHun', fx: 'water', desc: '小龙女法术：耗6 MP，对敌方单体造成法术伤害（可穿透物理水幕）' },
-    // 第二章通用招式库（MP 按本作平衡尺度标定，招式名称/效果源自原版 SQLite skill 表）
+    raoHun: { id: 'raoHun', name: '扰魂术', cost: 0, mpCost: 10, target: 'enemy', kind: 'raoHun', fx: 'water', desc: '小龙女法术：耗10 MP，对敌方单体造成法术伤害（可穿透物理水幕）' },
+    // 第二章通用招式库（v40 平衡校准：对齐蓝耗与高阶法术收益）
     huoJianQiang: { id: 'huoJianQiang', name: '火尖枪·莲华破', generic: true, kind: 'physSingle', mult: 2.6, cost: 0, mpCost: 8, target: 'enemy', fx: 'fire', desc: '莲花化身绝技：耗8 MP，火尖枪烈火爆击单体（2.6倍物理伤害，受邪阵减伤）' },
-    huanZhuoJi: { id: 'huanZhuoJi', name: '幻啄鸡', generic: true, kind: 'magicSingle', base: 22, perLv: 2.2, atkScale: 0.7, cost: 0, mpCost: 4, target: 'enemy', color: '#ffe28a', fx: 'holy', desc: '杨戬法术：耗4 MP，幻化神禽啄击敌单体（约75~105法术伤害）' },
-    huanDuGong: { id: 'huanDuGong', name: '幻毒蚣', generic: true, kind: 'magicSingle', base: 34, perLv: 3.0, atkScale: 0.85, poisonChance: 0.65, poisonRounds: 3, cost: 0, mpCost: 8, target: 'enemy', color: '#a8ff7a', fx: 'poison', desc: '杨戬法术：耗8 MP，幻毒蚣噬敌（强力法术伤害，65%概率使敌中毒3回合）' },
-    huanLeiGong: { id: 'huanLeiGong', name: '幻雷公', generic: true, kind: 'magicAll', base: 20, perLv: 2.0, atkScale: 0.7, cost: 0, mpCost: 18, target: 'allEnemies', color: '#8fd8ff', fx: 'thunder', desc: '杨戬法术：耗18 MP，雷公震击敌方全体' },
+    huanZhuoJi: { id: 'huanZhuoJi', name: '幻啄鸡', generic: true, kind: 'magicSingle', base: 24, perLv: 2.4, atkScale: 0.72, cost: 0, mpCost: 7, target: 'enemy', color: '#ffe28a', fx: 'holy', desc: '杨戬法术：耗7 MP，幻化神禽啄击敌单体' },
+    huanDuGong: { id: 'huanDuGong', name: '幻毒蚣', generic: true, kind: 'magicSingle', base: 38, perLv: 3.2, atkScale: 0.90, poisonChance: 0.65, poisonRounds: 3, cost: 0, mpCost: 10, target: 'enemy', color: '#a8ff7a', fx: 'poison', desc: '杨戬法术：耗10 MP，幻毒蚣噬敌（强力法术伤害，65%概率使敌中毒3回合）' },
+    huanLeiGong: { id: 'huanLeiGong', name: '幻雷公', generic: true, kind: 'magicAll', base: 38, perLv: 3.2, atkScale: 0.95, cost: 0, mpCost: 16, target: 'allEnemies', color: '#8fd8ff', fx: 'thunder', desc: '杨戬法术：耗16 MP，雷公震击敌方全体' },
     hunShui: { id: 'hunShui', name: '昏睡术', generic: true, kind: 'sleepEnemy', rounds: 2, cost: 0, mpCost: 4, target: 'enemy', fx: 'sleep', desc: '姜子牙法术：耗4 MP，使敌昏睡2回合无法行动（对妖王Boss无效且不耗蓝）' },
     jiBing: { id: 'jiBing', name: '疾兵术', generic: true, kind: 'buffAtk', mult: 2, rounds: 2, cost: 0, mpCost: 10, target: 'ally', fx: 'buff', desc: '姜子牙法术：耗10 MP，使我方一名队友接下来攻击伤害翻倍（持续约2轮）' },
     tianGang: { id: 'tianGang', name: '天罡术', generic: true, kind: 'buffDef', mult: 2, rounds: 2, cost: 0, mpCost: 5, target: 'ally', fx: 'buff', desc: '姜子牙法术：耗5 MP，使我方一名队友防御翻倍（持续约2轮）' },
-    xuanGuang: { id: 'xuanGuang', name: '炫光术', generic: true, kind: 'magicAll', base: 26, perLv: 2.4, atkScale: 0.8, cost: 0, mpCost: 18, target: 'allEnemies', color: '#c9b3ff', fx: 'holy', desc: '姜子牙法术：耗18 MP，炫目神光灼烧敌方全体' },
-    qiangShen: { id: 'qiangShen', name: '强神术', generic: true, kind: 'healAll', base: 22, perLv: 3.2, cost: 0, mpCost: 20, target: 'allAllies', fx: 'heal', desc: '姜子牙法术：耗20 MP，神光沐浴我方全体，恢复全队气血' },
-    // v37: 扩充原版四主角进阶法术与绝技（随等级自动领悟）
-    sanMeiHuo: { id: 'sanMeiHuo', name: '三昧真火', generic: true, kind: 'magicAll', base: 24, perLv: 2.2, atkScale: 0.72, cost: 0, mpCost: 10, target: 'allEnemies', color: '#ff7847', fx: 'fire', desc: '哪吒法术（Lv.10）：耗10 MP，口吐三昧真火焚烧敌方全体' },
+    xuanGuang: { id: 'xuanGuang', name: '炫光术', generic: true, kind: 'magicAll', base: 42, perLv: 3.5, atkScale: 1.05, cost: 0, mpCost: 16, target: 'allEnemies', color: '#c9b3ff', fx: 'holy', desc: '姜子牙法术：耗16 MP，炫目神光灼烧敌方全体' },
+    qiangShen: { id: 'qiangShen', name: '强神术', generic: true, kind: 'healAll', base: 32, perLv: 4.0, cost: 0, mpCost: 18, target: 'allAllies', fx: 'heal', desc: '姜子牙法术：耗18 MP，神光沐浴我方全体，恢复全队气血' },
+    // v37/v40: 四主角进阶法术与绝技（随等级自动领悟）
+    sanMeiHuo: { id: 'sanMeiHuo', name: '三昧真火', generic: true, kind: 'magicAll', base: 34, perLv: 3.0, atkScale: 0.90, cost: 0, mpCost: 12, target: 'allEnemies', color: '#ff7847', fx: 'fire', desc: '哪吒法术（Lv.10）：耗12 MP，口吐三昧真火焚烧敌方全体' },
     fengHuoLun: { id: 'fengHuoLun', name: '风火轮·破阵', generic: true, kind: 'physSingle', mult: 2.95, cost: 5, mpCost: 0, target: 'enemy', fx: 'fire', desc: '哪吒绝技（Lv.14）：耗5战气，脚踏风火轮极速破阵重创单体（2.95倍物理伤害）' },
-    bingPoJue: { id: 'bingPoJue', name: '冰魄诀', generic: true, kind: 'magicAll', base: 20, perLv: 2.0, atkScale: 0.65, cost: 0, mpCost: 9, target: 'allEnemies', color: '#7ee6ff', fx: 'water', desc: '小龙女法术（Lv.9）：耗9 MP，唤起东海寒潮席卷敌方全体（可穿透物理水幕）' },
-    ganLuShu: { id: 'ganLuShu', name: '回春甘露', generic: true, kind: 'healAll', base: 20, perLv: 2.6, curePoison: true, cost: 0, mpCost: 14, target: 'allAllies', fx: 'heal', desc: '小龙女法术（Lv.13）：耗14 MP，龙宫甘露普降，全队回血并解除中毒' },
-    tianYanPo: { id: 'tianYanPo', name: '天眼破妄', generic: true, kind: 'magicSingle', base: 42, perLv: 3.4, atkScale: 0.95, cost: 0, mpCost: 10, target: 'enemy', color: '#ffe57f', fx: 'holy', desc: '杨戬法术（Lv.11）：耗10 MP，额间天眼射出破邪神光重创敌单体' },
+    bingPoJue: { id: 'bingPoJue', name: '冰魄诀', generic: true, kind: 'magicAll', base: 32, perLv: 2.8, atkScale: 0.88, cost: 0, mpCost: 10, target: 'allEnemies', color: '#7ee6ff', fx: 'water', desc: '小龙女法术（Lv.9）：耗10 MP，唤起东海寒潮席卷敌方全体（可穿透物理水幕）' },
+    ganLuShu: { id: 'ganLuShu', name: '回春甘露', generic: true, kind: 'healAll', base: 28, perLv: 3.4, curePoison: true, cost: 0, mpCost: 14, target: 'allAllies', fx: 'heal', desc: '小龙女法术（Lv.13）：耗14 MP，龙宫甘露普降，全队回血并解除中毒' },
+    tianYanPo: { id: 'tianYanPo', name: '天眼破妄', generic: true, kind: 'magicSingle', base: 52, perLv: 4.0, atkScale: 1.15, cost: 0, mpCost: 11, target: 'enemy', color: '#ffe57f', fx: 'holy', desc: '杨戬法术（Lv.11）：耗11 MP，额间天眼射出破邪神光重创敌单体' },
     baGuaHuTi: { id: 'baGuaHuTi', name: '玄功护体', generic: true, kind: 'buffDefAll', mult: 2, rounds: 2, cost: 0, mpCost: 12, target: 'allAllies', fx: 'buff', desc: '杨戬法术（Lv.15）：耗12 MP，八九玄功护持全队，全体防御翻倍（持续2轮）' },
-    jiuTianLei: { id: 'jiuTianLei', name: '九天雷劫', generic: true, kind: 'magicAll', base: 34, perLv: 2.9, atkScale: 0.88, cost: 0, mpCost: 22, target: 'allEnemies', color: '#78d4ff', fx: 'thunder', desc: '姜子牙法术（Lv.14）：耗22 MP，引动九天玄雷轰击敌方全体' },
-    fengShenGuang: { id: 'fengShenGuang', name: '打神鞭·镇魂', generic: true, kind: 'magicSingle', base: 52, perLv: 3.8, atkScale: 1.05, cost: 0, mpCost: 14, target: 'enemy', color: '#ffd97a', fx: 'holy', desc: '姜子牙绝技（Lv.17）：耗14 MP，祭起打神鞭神光重击敌单体，强力斩杀' }
+    jiuTianLei: { id: 'jiuTianLei', name: '九天雷劫', generic: true, kind: 'magicAll', base: 50, perLv: 4.0, atkScale: 1.15, cost: 0, mpCost: 20, target: 'allEnemies', color: '#78d4ff', fx: 'thunder', desc: '姜子牙法术（Lv.14）：耗20 MP，引动九天玄雷轰击敌方全体' },
+    fengShenGuang: { id: 'fengShenGuang', name: '打神鞭·镇魂', generic: true, kind: 'magicSingle', base: 68, perLv: 4.6, atkScale: 1.25, cost: 0, mpCost: 14, target: 'enemy', color: '#ffd97a', fx: 'holy', desc: '姜子牙绝技（Lv.17）：耗14 MP，祭起打神鞭神光重击敌单体，强力斩杀' }
   };
 
   const Battle = FS.Battle = class {
@@ -473,14 +473,20 @@
         const injured = this.allies.some(u => u.m.hp > 0 && u.m.hp / Math.max(1, u.m.maxHp) < 0.62);
         const findId = id => um.items.find(it => it.value && it.value.id === id && !it.disabled);
         let pickIt = null;
-        if (injured) {
-          for (const id of ['qiangShen', 'tiShen']) { const f = findId(id); if (f) { pickIt = f; break; } }
+        const aliveEnemies = this.enemies.filter(e => e.hp > 0).length;
+        const poisonedAlly = this.allies.some(u => u.m.hp > 0 && (u.m.poison || u.m.poisoned));
+        if (injured || poisonedAlly) {
+          const healOrder = poisonedAlly ? ['ganLuShu', 'jieDu', 'qiangShen', 'tiShen'] : ['ganLuShu', 'qiangShen', 'tiShen'];
+          for (const id of healOrder) { const f = findId(id); if (f) { pickIt = f; break; } }
         }
         if (!pickIt && !injured) {
-          for (const id of ['huanDuGong', 'xuanGuang', 'huanZhuoJi', 'raoHun', 'huanLeiGong', 'huoJianQiang']) { const f = findId(id); if (f) { pickIt = f; break; } }
+          const atkOrder = aliveEnemies >= 2
+            ? ['jiuTianLei', 'xuanGuang', 'huanLeiGong', 'sanMeiHuo', 'bingPoJue', 'fengHuoLun', 'fengShenGuang', 'tianYanPo', 'huanDuGong', 'huoJianQiang', 'raoHun', 'huanZhuoJi']
+            : ['fengHuoLun', 'fengShenGuang', 'tianYanPo', 'huoJianQiang', 'huanDuGong', 'raoHun', 'huanZhuoJi', 'jiuTianLei', 'sanMeiHuo', 'bingPoJue', 'xuanGuang', 'huanLeiGong'];
+          for (const id of atkOrder) { const f = findId(id); if (f) { pickIt = f; break; } }
         }
         if (!pickIt) {
-          for (const id of ['qiangShen', 'tiShen']) { const f = findId(id); if (f && m.mp >= 12) { pickIt = f; break; } }
+          for (const id of ['ganLuShu', 'qiangShen', 'tiShen']) { const f = findId(id); if (f && m.mp >= 14) { pickIt = f; break; } }
         }
         if (!pickIt) {
           const anyEnabled = um.items.find(it => it.value && !it.disabled && it.value.kind !== 'buffDef' && it.value.kind !== 'buffAtk' && it.value.kind !== 'sleepEnemy');
@@ -494,8 +500,11 @@
         const m = (this.activeUnit && this.activeUnit.m) || this.game.player;
         const minRatio = this.allies.filter(u => u.m.hp > 0).reduce((r, u) => Math.min(r, u.m.hp / Math.max(1, u.m.maxHp)), 1);
         let healMpCost = 999;
-        if (m.skills && m.skills.indexOf('tiShen') !== -1) healMpCost = 3;
-        if (m.skills && m.skills.indexOf('qiangShen') !== -1) healMpCost = Math.min(healMpCost, 20);
+        for (const sid of ['tiShen', 'ganLuShu', 'qiangShen']) {
+          if (m.skills && m.skills.indexOf(sid) !== -1 && FS.SKILL_LIBRARY[sid]) {
+            healMpCost = Math.min(healMpCost, FS.SKILL_LIBRARY[sid].mpCost || 999);
+          }
+        }
         const canHeal = healMpCost < 999 && (m.mp || 0) >= healMpCost;
         const sh = this.shield && this.shield.active ? this.shield : null;
         const hasBreakItem = sh && ((sh.breakItemId && (this.game.inv[sh.breakItemId] || 0) > 0) || (sh.breakItemName && Object.keys(this.game.inv).some(id => this.game.inv[id] > 0 && D.items[id] && D.items[id].name === sh.breakItemName)));
@@ -573,70 +582,82 @@
         }
         await this._sleep(350);
         while (!this.ended && this.active) {
-          for (let ai = 0; ai < this.allies.length; ai++) {
+          // v40: 按速度(spd/agi)+小幅随机浮动排定本轮行动顺序（玩家享有先手小幅加权）
+          const queue = [];
+          for (const u of this.allies) {
+            if (u && u.m.hp > 0) queue.push({ side: 'ally', unit: u, init: (u.m.spd || 14) + 4 + Math.random() * 4 });
+          }
+          for (const e of this.enemies) {
+            if (e && e.hp > 0) queue.push({ side: 'enemy', unit: e, init: ((e.md && e.md.agi) || 12) + Math.random() * 4 });
+          }
+          queue.sort((a, b) => b.init - a.init);
+
+          for (const entry of queue) {
             if (this.ended || !this.active) return;
-            const u = this.allies[ai];
-            if (!u || u.m.hp <= 0) continue;
-            this.activeUnit = u;
-            this.guarding = false;
-            u.guarding = false;
-            u.m.qi = Math.min(10, (u.m.qi || 0) + 2);
-            g.updateHUD();
-            document.getElementById('battle-info').textContent = `${u.m.name} 的回合：请选择指令`;
-            let acted = false;
-            while (!acted && !this.ended && this.active) {
-              const cmd = await FS.UI.battleCommand(u.m, this);
-              if (this.ended || !this.active) return;
-              if (cmd === 'attack') {
-                const ti = await this.chooseTarget(`${u.m.name} 攻击：选择目标`);
+            if (entry.side === 'ally') {
+              const u = entry.unit;
+              if (!u || u.m.hp <= 0) continue;
+              this.activeUnit = u;
+              this.guarding = false;
+              u.guarding = false;
+              u.m.qi = Math.min(10, (u.m.qi || 0) + 2);
+              g.updateHUD();
+              document.getElementById('battle-info').textContent = `${u.m.name} 的回合：请选择指令`;
+              let acted = false;
+              while (!acted && !this.ended && this.active) {
+                const cmd = await FS.UI.battleCommand(u.m, this);
                 if (this.ended || !this.active) return;
-                if (ti < 0) continue;
-                await this.heroStrike(this.enemies[ti], 1.0, 'normal', false, u);
-                acted = true;
-              } else if (cmd === 'skill') {
-                const sk = await FS.UI.skillMenu(u.m, this._skillsForMember(u.m));
+                if (cmd === 'attack') {
+                  const ti = await this.chooseTarget(`${u.m.name} 攻击：选择目标`);
+                  if (this.ended || !this.active) return;
+                  if (ti < 0) continue;
+                  await this.heroStrike(this.enemies[ti], 1.0, 'normal', false, u);
+                  acted = true;
+                } else if (cmd === 'skill') {
+                  const sk = await FS.UI.skillMenu(u.m, this._skillsForMember(u.m));
+                  if (this.ended || !this.active) return;
+                  if (!sk) continue;
+                  const ok = await this.castMemberSkill(u, sk);
+                  if (ok) acted = true;
+                } else if (cmd === 'item') {
+                  const used = await FS.UI.battleItemMenu(g, u.m, this);
+                  if (this.ended || !this.active) return;
+                  if (used) acted = true;
+                } else if (cmd === 'guard') {
+                  u.guarding = true; this.guarding = true;
+                  u.m.qi = Math.min(10, (u.m.qi || 0) + 3);
+                  g.updateHUD();
+                  document.getElementById('battle-info').textContent = `${u.m.name}摆出守势，本回合受伤减半，战气+3`;
+                  await this._sleep(600);
+                  acted = true;
+                } else if (cmd === 'flee') {
+                  acted = await this.tryFlee(u);
+                }
                 if (this.ended || !this.active) return;
-                if (!sk) continue;
-                const ok = await this.castMemberSkill(u, sk);
-                if (ok) acted = true;
-              } else if (cmd === 'item') {
-                const used = await FS.UI.battleItemMenu(g, u.m, this);
-                if (this.ended || !this.active) return;
-                if (used) acted = true;
-              } else if (cmd === 'guard') {
-                u.guarding = true; this.guarding = true;
-                u.m.qi = Math.min(10, (u.m.qi || 0) + 3);
-                g.updateHUD();
-                document.getElementById('battle-info').textContent = `${u.m.name}摆出守势，本回合受伤减半，战气+3`;
-                await this._sleep(600);
-                acted = true;
-              } else if (cmd === 'flee') {
-                acted = await this.tryFlee(u);
+                if (this._allEnemiesDefeated()) return this.victory();
               }
               if (this.ended || !this.active) return;
               if (this._allEnemiesDefeated()) return this.victory();
+              await this._checkBossPhase();
+              if (this.ended || !this.active) return;
+            } else {
+              const e = entry.unit;
+              if (!e || e.hp <= 0 || this.ended || !this.active) continue;
+              if (e.sleepRounds > 0) {
+                e.sleepRounds--;
+                document.getElementById('battle-info').textContent = `${e.md.name} 陷入昏睡，本回合无法行动！（剩余 ${e.sleepRounds} 回合）`;
+                FS.UI.popDamage(new THREE.Vector3(e.x, 1.6, e.z), '昏睡中', 'magic');
+                await this._sleep(420);
+                continue;
+              }
+              await this.enemyStrike(e);
+              if (this.ended || !this.active) return;
+              if (this._allAlliesDefeated()) return this.defeat();
+              await this._sleep(160);
             }
-            if (this.ended || !this.active) return;
-            if (this._allEnemiesDefeated()) return this.victory();
-            await this._checkBossPhase();
-            if (this.ended || !this.active) return;
           }
 
           if (this._allEnemiesDefeated()) return this.victory();
-          for (const e of this.enemies) {
-            if (e.hp <= 0 || this.ended || !this.active) continue;
-            if (e.sleepRounds > 0) {
-              e.sleepRounds--;
-              document.getElementById('battle-info').textContent = `${e.md.name} 陷入昏睡，本回合无法行动！（剩余 ${e.sleepRounds} 回合）`;
-              FS.UI.popDamage(new THREE.Vector3(e.x, 1.6, e.z), '昏睡中', 'magic');
-              await this._sleep(420);
-              continue;
-            }
-            await this.enemyStrike(e);
-            if (this.ended || !this.active) return;
-            if (this._allAlliesDefeated()) return this.defeat();
-            await this._sleep(160);
-          }
           for (const e of this.enemies) {
             if (e.hp <= 0 || e.poisonRounds <= 0 || this.ended || !this.active) continue;
             e.poisonRounds--;
@@ -645,7 +666,13 @@
             FS.UI.popDamage(new THREE.Vector3(e.x, 1.7, e.z), `毒-${pdmg}`, 'poison');
             if (e.hp <= 0 && e.actor) e.actor.group.visible = false;
           }
+          // v40: 我方中毒回合末结算（每回合损失 4% 最大气血，至少保留 1 HP，使解毒术/牛黄丸/甘露具备实战价值）
           for (const u of this.allies) {
+            if (u.m.hp > 1 && (u.m.poison || u.m.poisoned) && !this.ended && this.active) {
+              const pdmg = Math.max(2, Math.round(u.m.maxHp * 0.04));
+              u.m.hp = Math.max(1, u.m.hp - pdmg);
+              FS.UI.popDamage(this._unitPos(u), `毒-${pdmg}`, 'poison');
+            }
             if (u.atkBuff && u.atkBuff.rounds > 0) u.atkBuff.rounds--;
             if (u.defBuff && u.defBuff.rounds > 0) u.defBuff.rounds--;
           }
@@ -663,8 +690,8 @@
       if (this.cannotEscape) {
         infoEl.textContent = '宿命对决，魔障锁海——无法逃跑！';
         this.game.ui.toast('固定 Boss 战不可逃跑！');
-        await this._sleep(650);
-        return true;
+        await this._sleep(500);
+        return false;
       }
       if (Math.random() < 0.68) {
         FS.Audio.sfx('flee');
@@ -761,7 +788,10 @@
         const sc = this._shieldScaleFor(e, true);
         const dmg = Math.max(1, Math.round(raw * sc.scale));
         e.hp = Math.max(0, e.hp - dmg);
-        if (e.actor) e.actor.flashT = 0.12;
+        if (e.actor) {
+          e.actor.flashT = 0.12;
+          if (e.hp <= 0) e.actor.group.visible = false;
+        }
         e.knock = 0.42;
         FS.Audio.sfx('magic');
         infoEl.textContent = `${u.m.name}施放【${sk.name}】，${e.md.name}受 ${dmg} 点法术伤害！` + (sc.sh && sc.scale < 1 ? '（邪阵压制，秘宝未破防！）' : '');
@@ -899,7 +929,8 @@
         infoEl.textContent = `${u.m.name}施放【提神术】，${t.m.name}气血恢复 ${heal}！`;
         FS.UI.popDamage(this._unitPos(t), '+' + heal, 'heal');
         FS.UI.spawnSkillParticles2D(this._unitPos(t), 'heal', 20);
-        FS.UI.rings2d.push({ wx: t.actor.group.position.x, wy: 0.3, wz: t.actor.group.position.z, r0: 10, r1: 84, color: '#7dffa4', age: 0, life: 0.65, lw: 4 });
+        const _tp = this._unitPos(t);
+        FS.UI.rings2d.push({ wx: _tp.x, wy: 0.3, wz: _tp.z, r0: 10, r1: 84, color: '#7dffa4', age: 0, life: 0.65, lw: 4 });
         g.updateHUD();
         this.lastSkillCast = { skillId: sk.id, caster: u.m.id, target: t.m.id, heal, mpAfter: u.m.mp, hpAfter: t.m.hp };
         await this._sleep(520);
@@ -1242,10 +1273,11 @@
       const bc = this.bossConfig;
       const lr = (bc && bc.loseRespawn) || null;
       this.finish(false, false);
-      await g.teleportToMap(lr ? lr.map : 1, lr ? lr.tx : 18, lr ? lr.ty : 23, 6, true);
       if (g.party) for (const m of g.party) { m.hp = m.maxHp; m.mp = m.maxMp; m.qi = 6; m.poison = 0; m.poisoned = false; }
-      g.player.money = Math.floor(g.player.money * 0.85);
+      g.player.money = Number.isFinite(g.player.money) ? Math.max(0, Math.floor(g.player.money * 0.85)) : 0;
       g.updateHUD();
+      await g.teleportToMap(lr ? lr.map : 1, lr ? lr.tx : 18, lr ? lr.ty : 23, 6, true);
+      g.saveNow();
       g.ui.toast(lr ? (lr.toast || '战败后被救回最近的安全营地休整（损失少量银两，Boss 可再次挑战）') : '被家人救回了陈塘关（损失少量银两）');
     }
 

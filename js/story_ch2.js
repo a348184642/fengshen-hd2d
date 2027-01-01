@@ -197,9 +197,9 @@
     bannerText: '佳 梦 决 战', cannotEscape: true, hideNpcOnWin: true,
     loseRespawn: { map: M.JIADONG_TOWN, tx: 21, ty: 33 },
     enemies: [
-      { monsterId: 85, name: '魔礼海', hp: 360, atk: 28, def: 18, exp: 120, money: 100, isMainBoss: true },
-      { monsterId: 86, name: '魔礼青', hp: 370, atk: 29, def: 17, exp: 120, money: 100, poisonOnHitChance: 0.35, isMainBoss: true },
-      { monsterId: 87, name: '魔礼红', hp: 350, atk: 27, def: 19, exp: 120, money: 100, isMainBoss: true }
+      { monsterId: 85, name: '魔礼海', hp: 560, atk: 38, def: 22, exp: 160, money: 130, isMainBoss: true },
+      { monsterId: 86, name: '魔礼青', hp: 600, atk: 42, def: 22, exp: 160, money: 130, poisonOnHitChance: 0.35, isMainBoss: true },
+      { monsterId: 87, name: '魔礼红', hp: 540, atk: 38, def: 23, exp: 160, money: 130, isMainBoss: true }
     ],
     exp: 520, money: 480,
     shield: {
@@ -223,7 +223,7 @@
     id: 'ch2_wentai_bonus', name: '闻太师', sourceMonsterId: 139,
     bannerText: '闻 太 师', cannotEscape: true, hideNpcOnWin: true,
     loseRespawn: { map: M.QINGLONG_2, tx: 9, ty: 10, toast: '败于闻太师手下，已退回青龙关入口休整（可随时再来挑战）' },
-    enemies: [{ monsterId: 139, name: '闻太师', hp: 1050, atk: 50, def: 30, exp: 900, money: 900, poisonOnHitChance: 0.2, isMainBoss: true }],
+    enemies: [{ monsterId: 139, name: '闻太师', hp: 1850, atk: 74, def: 40, exp: 1100, money: 1100, poisonOnHitChance: 0.22, isMainBoss: true }],
     exp: 900, money: 900,
     introLines: [{ speaker: '闻太师', text: '你们要讨伐纣王，实在是太胆大妄为了，看我闻太师怎么对付你们！' }],
     phase2Threshold: 0.5, phase2AtkBuff: 1.15,

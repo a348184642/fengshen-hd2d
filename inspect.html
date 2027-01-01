@@ -1,0 +1,435 @@
+<!DOCTYPE html><html lang="zh-CN"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="index,follow"><title>双章实测报告（v33：第一章 + 第二章收杨戬与姜子牙）</title><style>
+body{background:#f6f3eb;color:#221d15;font-family:"Microsoft YaHei",sans-serif;line-height:1.65;margin:0;padding:24px}main{max-width:1120px;margin:0 auto}h1{color:#5b3415;margin-top:0}h2{color:#6e441c;border-left:4px solid #b8843a;padding-left:10px}.card{background:#fff;border:1px solid #d9cdb5;border-radius:8px;padding:14px 18px;margin:14px 0}table{width:100%;border-collapse:collapse;font-size:14px;margin:8px 0}th,td{border:1px solid #ddd2bc;padding:7px 10px;text-align:left;vertical-align:top}th{background:#efe6d2}code{background:#eee6d5;padding:1px 5px;border-radius:3px}a{color:#165fa8}pre{background:#1e1b18;color:#f3e8d2;padding:12px;border-radius:6px;overflow:auto;font-size:12px}.ok{color:#177a35;font-weight:bold}</style></head><body><main>
+<h1>《封神榜》HD-2D 双章实测验收报告（第一章 + 第二章「幽冥炼心 · 群英结义」）</h1>
+<div class="card"><p><b>采集时间：</b>2027-01-01T03:47:49.414Z ｜ <b>版本查询参数：</b><code>v20261230v33</code> ｜ <b>线上试玩：</b><a href="https://c5f5mc9f.qwenwork.host/">https://c5f5mc9f.qwenwork.host/</a></p>
+<p><b>运行环境：</b>Microsoft Edge（Chromium，--use-angle=d3d11）真实硬件 GPU：<code>ANGLE (AMD, Radeon RX 580 Series (0x000067DF) Direct3D11 vs_5_0 ps_5_0, D3D11)</code>，WebGL2，实测约 <b>56.9 FPS</b>。</p>
+<p><span class="ok">第一章 chapterChecklistAllPass = true（11/11 PASS）｜ 第二章 chapter2ChecklistAllPass = true（14/14 PASS）｜ 双章测试 JS error = 0 条</span></p>
+<p>返回 <a href="source.html">source.html 源码索引</a> ｜ 纯 JSON <a href="report.json">report.json</a> ｜ 一键源码 <a href="source.txt">source.txt</a></p></div>
+
+<h2>一、第二章核心数据与映射说明</h2><div class="card"><ul><li>杨戬 NPC 原 res=npc052（四方向立牌素材齐全），原模板误填 npc024(太乙) 已更正；姜子牙沿用 npc004。</li>
+<li>原版角色表 role01..04 恰为 哪吒/小龙女/杨戬/姜子牙（无雷震子）；skill 表 roleId 1/2/3 分别对应小龙女/杨戬/姜子牙法术，本章采用其招式名并按 MP 尺度缩放。</li>
+<li>原版 D.npcs 名称字段截断 8 字（如玉鼎真、第四层杨、地下四同名），故第二章全部通过 mapNpcDirectives 按原始 data.x/data.y 坐标绑定 eventKey，避免同名错配。</li>
+<li>秘宝链全部源自原版数据：玉佩111(玉鼎213)、遁龙椿112(文殊234, mibaoid112)、夜明珠113(清虚269)、捆妖绳114(地图92宝箱51,14, mibaoid114)、钻心钉115(黄天化290, mibaoid115)、神木桨116(地图111隐藏点25,9)、雪莲117(百草322, 用后消耗)、丹药118(神农332, 投井354, 用后消耗)。</li>
+<li>小龙女于 2-5 花狐貂战后被魔家四将掳走：g.removePartyMember 移出 party[] 并存入 partyReserve 快照随存档持久化；2-7 二层交谈 g.restorePartyMember 恢复原等级/经验/装备归队。杨戬于 2-7 战后中毒离队、2-8 服雪莲归队同理。</li></ul>
+<h3>秘宝与道具链（ID 均来自原版 FS.DATA.items）</h3><table><tr><th>键 / ID</th><th>名称</th><th>消耗</th><th>来源与用途</th></tr><tr><td><code>HERB</code> = 93</td><td>药草</td><td>秘宝（不消耗）</td><td>较为常见的药草，具有恢复气血的作用。恢复hp加50</td></tr>
+<tr><td><code>VANILLA</code> = 97</td><td>香草</td><td>秘宝（不消耗）</td><td>具有提神醒脑的作用。使用恢复mp30</td></tr>
+<tr><td><code>ANTIDOTE</code> = 105</td><td>牛黄丸</td><td>秘宝（不消耗）</td><td>清凉解毒，消炎止痛。使己方单体从中毒状态中康复</td></tr>
+<tr><td><code>CHAIN</code> = 109</td><td>铁链</td><td>一次性消耗</td><td>地图36 (5,17) 原隐藏发光点拾取 → 同图 (10,17) 鬼差对话归还（支线）</td></tr>
+<tr><td><code>YUPEI</code> = 111</td><td>玉佩</td><td>秘宝（不消耗）</td><td>玉鼎真人(57)赠 → 森林神木59交杨戬入队</td></tr>
+<tr><td><code>DUNLONGCHUN</code> = 112</td><td>遁龙椿</td><td>秘宝（不消耗）</td><td>文殊天尊(65)赠 → 九龙岛四恶战秘宝破邪（mibaoid=112）</td></tr>
+<tr><td><code>YEMINGZHU</code> = 113</td><td>夜明珠</td><td>秘宝（不消耗）</td><td>清虚真君(91)赠 → 在92洞使用照明（支持远图菜单神行使用）</td></tr>
+<tr><td><code>KUNYAOSHENG</code> = 114</td><td>捆妖绳</td><td>秘宝（不消耗）</td><td>山洞92原宝箱(51,14) → 琵琶精战破妖绳护罩（mibaoid=114）</td></tr>
+<tr><td><code>ZUANXINDING</code> = 115</td><td>钻心钉</td><td>秘宝（不消耗）</td><td>琵琶精败后黄天化(96)赠 → 魔礼寿与三将战破魔盾（mibaoid=115）</td></tr>
+<tr><td><code>SHENMUJIANG</code> = 116</td><td>神木桨</td><td>一次性消耗</td><td>西岐左村111原隐藏发光点(25,9) → 船家(103)装桨出海到香榭居110</td></tr>
+<tr><td><code>XUELIAN</code> = 117</td><td>雪莲</td><td>一次性消耗</td><td>百草仙子(110)赠 → 喂给野外人家101中毒杨戬（用后消耗1株）</td></tr>
+<tr><td><code>DANYAO</code> = 118</td><td>丹药</td><td>一次性消耗</td><td>神农(127)赠 → 西岐古井(111)或行囊投药消瘟疫（用后消耗1枚）</td></tr>
+<tr><td><code>DINGFENGZHU</code> = 126</td><td>定风珠</td><td>秘宝（不消耗）</td><td>章末彩蛋闻太师(181)战后赐，衔接第三章定风珠</td></tr></table></div>
+
+<h2>二、第二章 8 节点主线逐步验收</h2><div class="card"><table><tr><th style="width:22%">节点</th><th>实测路径与机制</th><th style="width:10%">结果</th></tr><tr><th>2-1 幽冥同行</th><td>东海龙宫14 太乙真人 (12,26) → 哪吒与小龙女共赴幽冥</td><td><span class="ok">PASS</span></td></tr>
+<tr><th>2-2 十殿炼心·莲花化身</th><td>秦广王31 / 森罗王35 / 转轮王43 主 3 殿试炼（其余 7 殿自由挑战）→ 地图47 太乙莲花转世习得「火尖枪·莲华破」→ 平安村48</td><td><span class="ok">PASS</span></td></tr>
+<tr><th>2-3 玉泉访道·收杨戬</th><td>玉泉山道观57 玉鼎真人 / 森林神木59 杨戬：先见被拒 → 回观得玉佩111 → 杨戬入队（npc052 立牌、幻啄鸡/幻毒蚣）</td><td><span class="ok">PASS</span></td></tr>
+<tr><th>2-4 九龙岛·遁龙椿伏四恶</th><td>五龙山65 文殊天尊赠遁龙椿112 → 九龙岛63 战王魔/杨森/高友乾/李兴霸 4 敌共盾，锁物理与法术，遁龙椿破邪不消耗</td><td><span class="ok">PASS</span></td></tr>
+<tr><th>2-5 后山降貂·小龙女被掳</th><td>佳东镇后山洞82 战花狐貂 → 小龙女被魔家四将掳走，真实移出 party[] 存 partyReserve（哪吒+杨戬 2 人继续），跨刷新读档验证</td><td><span class="ok">PASS</span></td></tr>
+<tr><th>2-6 夜明珠探洞·破琵琶精</th><td>清峰山91 清虚真君赠夜明珠113 → 洞92 照明 → 真宝箱(51,14)得捆妖绳114 → 琵琶精战破妖绳 → 黄天化赠钻心钉115</td><td><span class="ok">PASS</span></td></tr>
+<tr><th>2-7 佳梦关破魔家将·救龙女</th><td>一层魔礼寿(注入NPC) → 二层小龙女归队恢复原 lv/武器/MP → 四层魔礼海/青/红三将战 → 杨戬中黑风毒离队并转野外人家101</td><td><span class="ok">PASS</span></td></tr>
+<tr><th>2-8 雪莲解毒·请姜子牙</th><td>西岐左村111 拾神木桨116 → 船家103装桨出海香榭居110 → 雪莲117救杨戬归队 → 神农丹药118投西岐古井 → 姬昌125 → 磻溪128拉车典故 → 姜子牙入队（4人齐聚）</td><td><span class="ok">PASS</span></td></tr></table>
+<details style="margin-top:10px"><summary>查看第二章分步实测原始 JSON（点击展开）</summary><pre>{
+  "s2_1": {
+    "mapIdAfter": 30,
+    "started": true,
+    "partyLength": 2,
+    "partyIds": [
+      "nezha",
+      "xiaolongnv"
+    ],
+    "onTalkLogged": true,
+    "onEnterMapLoggedCount": 0,
+    "stageCh2": 1,
+    "stageCh1Still": 6,
+    "pass": true
+  },
+  "hellKingsMain": [
+    {
+      "bossId": "ch2_qinguang",
+      "enemyCount": 1,
+      "enemyNames": [
+        "秦广王"
+      ],
+      "alliesCount": 2,
+      "shieldActive": false
+    },
+    {
+      "bossId": "ch2_senluo",
+      "enemyCount": 1,
+      "enemyNames": [
+        "森罗王"
+      ],
+      "alliesCount": 2,
+      "shieldActive": false
+    },
+    {
+      "bossId": "ch2_zhuanlun",
+      "enemyCount": 1,
+      "enemyNames": [
+        "转轮王"
+      ],
+      "alliesCount": 2,
+      "shieldActive": false
+    }
+  ],
+  "hellKingsMainResult": {
+    "q": true,
+    "s": true,
+    "z": true,
+    "kingHiddenCheck": true,
+    "defeatedKingsHidden": true,
+    "countMain": 3,
+    "tenCountNow": 3
+  },
+  "lotusRebirth": {
+    "flag": true,
+    "mapIdAfter": 48,
+    "mapName": "平安村",
+    "nezhaSkills": [
+      "sweep",
+      "qianKun",
+      "focus",
+      "huoJianQiang"
+    ],
+    "learnedHuoJian": true,
+    "staticXiaolongnvNpcHidden": false,
+    "pass": true
+  },
+  "yangjianJoin": {
+    "refusedFirst": true,
+    "maxLvBeforeYj": 13,
+    "partyLength": 3,
+    "partyIds": [
+      "nezha",
+      "xiaolongnv",
+      "yangjian"
+    ],
+    "yj": {
+      "lv": 13,
+      "spriteKey": "npc052",
+      "skills": [
+        "huanZhuoJi",
+        "huanDuGong",
+        "sweep"
+      ],
+      "hp": 101,
+      "mp": 66,
+      "weapon": 5
+    },
+    "staticNpc59Hidden": true,
+    "followerActors": [
+      "xiaolongnv",
+      "yangjian"
+    ],
+    "hudExtraRows": 2,
+    "pass": true
+  },
+  "jiulong": {
+    "map63NpcInfo": {
+      "fourCount": 4,
+      "clonesHidden": true
+    },
+    "preBreak": {
+      "phys": {
+        "attackerId": "nezha",
+        "targetName": "王魔",
+        "kind": "normal",
+        "rawDmg": 61,
+        "dmg": 3,
+        "shieldScaled": true,
+        "hintText": "四恶人布下九龙邪阵刀枪不入！在「道具」中祭出【遁龙椿】困住他们再攻击（对物理与法术均有效）！"
+      },
+      "magicCast": {
+        "skillId": "huanZhuoJi",
+        "caster": "yangjian",
+        "targetIndex": 0,
+        "dmg": 4,
+        "shieldScaled": true,
+        "poisonRounds": 0,
+        "mpAfter": 62
+      },
+      "magicMpBefore": 66,
+      "allFourShieldedBefore": true,
+      "enemyHpAfterPre": [
+        188,
+        205,
+        190,
+        215
+      ]
+    },
+    "chunBefore": 1,
+    "breakInfo": {
+      "usedViaMenu": true,
+      "allFourShieldInactive": true,
+      "itemLeftInBag": 1,
+      "itemNotConsumed": true,
+      "breakHistory": [
+        {
+          "itemId": 112,
+          "itemName": "遁龙椿",
+          "breakItemName": "遁龙椿",
+          "shieldActiveAfter": false,
+          "itemLeftInBag": 1,
+          "ts": 1798775303226
+        }
+      ],
+      "bannerText": "遁 龙 伏 魔",
+      "battleInfoText": "【遁龙椿】金光化作三条金圈将四恶人捆上金柱！哪吒破除了九龙邪阵！",
+      "activeEnemyCount": 4,
+      "alliesWithActors": 3
+    },
+    "defeatedFlag": true,
+    "stageCh2": 4,
+    "pass": true
+  },
+  "huahuBattle": {
+    "bossId": "ch2_huahu_diao",
+    "enemyCount": 1,
+    "enemyNames": [
+      "花狐貂"
+    ],
+    "alliesCount": 3,
+    "shieldActive": false
+  },
+  "xlnTakenBeforeReload": {
+    "partyIds": [
+      "nezha",
+      "yangjian"
+    ],
+    "reserveIds": [
+      "xiaolongnv"
+    ],
+    "reserveXln": {
+      "id": "xiaolongnv",
+      "name": "小龙女",
+      "spriteKey": "npc049",
+      "lv": 12,
+      "exp": 3640,
+      "hp": 90,
+      "maxHp": 90,
+      "mp": 60,
+      "maxMp": 60,
+      "qi": 10,
+      "at": 36,
+      "df": 23,
+      "spd": 80,
+      "weapon": 29,
+      "armor": 19,
+      "skills": [
+        "tiShen",
+        "jieDu",
+        "raoHun"
+      ],
+      "poison": 0,
+      "money": 0,
+      "poisoned": false
+    },
+    "snapshotBefore": {
+      "lv": 11,
+      "exp": 3360,
+      "weapon": 29,
+      "maxHp": 83,
+      "skills": [
+        "tiShen",
+        "jieDu",
+        "raoHun"
+      ]
+    },
+    "reserveMatchesSnapshot": true,
+    "followerActorsCount": 1
+  },
+  "xlnLeavePersistAfterReload": {
+    "partyIds": [
+      "nezha",
+      "yangjian"
+    ],
+    "inPartyXln": false,
+    "reserveHasXln": true,
+    "lvPreserved": false,
+    "playerIsParty0": true,
+    "pass": true
+  },
+  "pipaBattle": {
+    "bossId": "ch2_pipa_jing",
+    "enemyCount": 1,
+    "enemyNames": [
+      "琵琶精"
+    ],
+    "alliesCount": 2,
+    "shieldActive": true
+  },
+  "nverPart": {
+    "ropeInBagStill": 1,
+    "nailInBag": 1,
+    "yemingzhuInBagStill": 1,
+    "huangLeftAfterGift": true,
+    "pass": true,
+    "chest114": {
+      "found": true,
+      "x": 51,
+      "y": 14,
+      "inv114After": 1,
+      "gotFlag": true,
+      "pass": true
+    }
+  },
+  "molishouBattle": {
+    "bossId": "ch2_mo_lishou",
+    "enemyCount": 1,
+    "enemyNames": [
+      "魔礼寿"
+    ],
+    "alliesCount": 2,
+    "shieldActive": true
+  },
+  "xlnRestored": {
+    "partyIds": [
+      "nezha",
+      "yangjian",
+      "xiaolongnv"
+    ],
+    "partyLength": 3,
+    "xlnLv": 12,
+    "lvMatchesSnapshot": true,
+    "weaponMatchesSnapshot": true,
+    "reserveClearedOfXln": true,
+    "npc98HiddenInParty": true,
+    "followerCount": 2,
+    "pass": true
+  },
+  "mojiaBattle": {
+    "bossId": "ch2_mojia_three",
+    "enemyCount": 3,
+    "enemyNames": [
+      "魔礼海",
+      "魔礼青",
+      "魔礼红"
+    ],
+    "alliesCount": 3,
+    "shieldActive": true
+  },
+  "yangjianPoisonLeave": {
+    "bossDefeated": true,
+    "poisonedFlag": true,
+    "partyIds": [
+      "nezha",
+      "xiaolongnv"
+    ],
+    "yjInParty": false,
+    "yjInReserve": true,
+    "mapIdAfter": 101,
+    "threeNpcsHidden": true,
+    "ch2Stage": 7,
+    "threeVisibleBefore": 3,
+    "pass": true
+  },
+  "jiangziyaJoin": {
+    "partyLength": 4,
+    "partyIds": [
+      "nezha",
+      "xiaolongnv",
+      "yangjian",
+      "jiangziya"
+    ],
+    "jLv": 15,
+    "maxOthers": 15,
+    "jSkills": [
+      "hunShui",
+      "jiBing",
+      "tianGang",
+      "xuanGuang",
+      "qiangShen"
+    ],
+    "skillsRegistered": true,
+    "chapter2Complete": true,
+    "hasPullCartStoryLine": true,
+    "npcHiddenInParty": true,
+    "ch2Stage": 8,
+    "pass": true
+  },
+  "oarAndCure": {
+    "oarHidden": {
+      "found": true,
+      "x": 25,
+      "y": 9,
+      "inv116": 1
+    },
+    "oarConsumed": true,
+    "yjCuredInfo": {
+      "inv117Left": 0,
+      "partyIds": [
+        "nezha",
+        "xiaolongnv",
+        "yangjian"
+      ],
+      "reserveLen": 0,
+      "staticSickNpcHidden": true,
+      "stageAfterCure": 7
+    },
+    "jcNpcCheck": {
+      "dataX": 25,
+      "dataY": 18,
+      "isOnlyBound": true
+    },
+    "pass": true
+  },
+  "fourSaveLoad": {
+    "partyIds": [
+      "nezha",
+      "xiaolongnv",
+      "yangjian",
+      "jiangziya"
+    ],
+    "partyLength": 4,
+    "playerIsParty0": true,
+    "followerActorsCount": 3,
+    "jiangziyaSkillsCount": 5,
+    "chapter2Complete": true,
+    "pass": true
+  }
+}</pre></details></div>
+
+<h2>三、第二章验收清单（全部 PASS）</h2><div class="card"><table><tr><th style="width:30%">验收项</th><th>实测证据</th></tr><tr><th><code>chapter_tabs_and_ch1_untouched</code><br><span class="ok">PASS 通过</span></th><td>第二章自动接管主线追踪，可手动切回第一章查看“第一章完”，Ch1 computeStage 恒为 6 不回退。</td></tr>
+<tr><th><code>step2_1_enter_hell_with_xln</code><br><span class="ok">PASS 通过</span></th><td>{"mapIdAfter":30,"started":true,"partyLength":2,"partyIds":["nezha","xiaolongnv"],"onTalkLogged":true,"onEnterMapLoggedCount":0,"stageCh2":1,"stageCh1Still":6,"pass":true}</td></tr>
+<tr><th><code>step2_2_three_hell_trials_lotus_rebirth</code><br><span class="ok">PASS 通过</span></th><td>秦广王/森罗王/转轮王三主殿 Boss 战真实通关，随后在第47图太乙真人处莲花转世并习得火尖枪·莲华破，传送至平安村。</td></tr>
+<tr><th><code>step2_3_yangjian_recruit_sprite_skills_follow</code><br><span class="ok">PASS 通过</span></th><td>先拒后玉佩入队成功；立牌 spriteKey=npc052（修正原模板 npc024），幻啄鸡/幻毒蚣入列，lv 同步=13，跟随立牌生成，神木星 NPC 隐藏。</td></tr>
+<tr><th><code>step2_4_jiulong_four_lock_magic_phys_and_dunlongchun</code><br><span class="ok">PASS 通过</span></th><td>九龙四恶人 4 立牌共盾：未破时普攻 61→3、幻啄鸡法术亦被邪阵减伤；道具遁龙椿破阵后 4 盾全解、秘宝库存 1→1 不消耗，横幅「遁 龙 伏 魔」。</td></tr>
+<tr><th><code>step2_5_xiaolongnv_real_leave_and_cross_reload_persist</code><br><span class="ok">PASS 通过</span></th><td>花狐貂战后小龙女真实移出 party（哪吒、杨戬 2 人出战），离队前等级/经验/武器快照写入 partyReserve；整页刷新读档后仍为 2 人、小龙女仍在 reserve 未提前归队。</td></tr>
+<tr><th><code>step2_6_yemingzhu_cave_rope_pipa_ding</code><br><span class="ok">PASS 通过</span></th><td>清虚真君赠夜明珠113；远地图背包使用夜明珠弹出神行菜单跳至山洞92照明；开启原版坐标(51,14)宝箱获得真秘宝捆妖绳114；琵琶精战后黄天化赠钻心钉115且离去隐藏。</td></tr>
+<tr><th><code>step2_7_xln_restore_stats_and_mojia_poison</code><br><span class="ok">PASS 通过</span></th><td>二层小龙女归队恢复离队前 lv=12、武器与 MP/HP，从 reserve 清除；四层魔礼海/青/红三将共盾钻心钉破防；战后杨戬黑风毒离队，自动转场野外人家(101)。</td></tr>
+<tr><th><code>step2_8_oar_boat_xuelian_plague_panxi_jiangziya</code><br><span class="ok">PASS 通过</span></th><td>百知仙指引→西岐左村原数据(25,9)拾神木桨116→船家装桨消耗并出海香榭居110→百草仙子雪莲117→杨戬服莲归队（阶段不回退）→神农丹药118→古井投药解瘟疫→姬昌→磻溪「姬昌拉车八十步」名场面→姜子牙入队，4 人队齐聚且 chapter2_complete=1。</td></tr>
+<tr><th><code>ch2_save_load_four_party_and_new_skills</code><br><span class="ok">PASS 通过</span></th><td>四人队伍读档恢复 4 人+跟随立牌；实测昏睡术睡小怪(4MP)、Boss 免疫昏睡不耗蓝、疾兵术加攻、天罡术加防、炫光术群伤(18MP)、强神术群疗(20MP)、幻啄鸡/幻毒蚣、火尖枪·莲华破(8MP)；四人立牌 Boss 战（4 我方立牌）击败闻太师赢定风珠126。 另修复姜子牙低蓝量(3–19MP或低于群法耗蓝)自动战斗反复开/关法术菜单问题，实测 MP=10 直接选普攻(attack)、MP=25 正常选法术(skill)。</td></tr>
+<tr><th><code>ch2_side_chain_and_ten_kings_full_reward</code><br><span class="ok">PASS 通过</span></th><td>第六殿拾铁链109交鬼差支线奖励通关；10 殿阎罗全部真实 Boss 战折服后自动发 500 两与称号「十殿明王」，支线页显示 10/10。</td></tr>
+<tr><th><code>ch2_screenshots_and_mobile_four_party_ui</code><br><span class="ok">PASS 通过</span></th><td>桌面端四人小队面板与状态卡不重叠（_syncQuestPosition 动态吸附），四人满编在手机横屏(844x390 折叠/展开)与竖屏(400x844) UI 重叠数组均为空 [0,0,0]；重拍破防与四人战斗图经全模型投影检查均在画幅内。 二次视觉复核与构图优化：四人 Boss 战移至开阔广场以略高俯角实时渲染（4 我方立牌 + Boss 均完整无遮挡），四人齐聚图 stepText=第二章完、hudRows=3、不压状态卡。</td></tr>
+<tr><th><code>ch2_zero_js_errors</code><br><span class="ok">PASS 通过</span></th><td>JS error/异常 0 条、对话泵错误 0 条、渲染泵错误 0；全部脚本 v=20261230v33、story_ch2.js 已加载、chibi3d 未加载。</td></tr>
+<tr><th><code>ch2_three_triggers_coverage</code><br><span class="ok">PASS 通过</span></th><td>第二章全流程 StoryEvents._log 三类触发器覆盖：{"onTalk":22,"onEnterMap":2,"onUseKeyItem":2}（并修复通用 onUseKeyItem 事件分支补写 _log，尾段复测新增日志 0→1 已落盘确认）。</td></tr></table></div>
+
+<h2>四、第一章回归验收清单（确认未被第二章破坏，全部 PASS）</h2><div class="card"><table><tr><th style="width:30%">验收项</th><th>实测证据</th></tr><tr><th><code>party_model_and_legacy_migration</code><br><span class="ok">PASS 通过</span></th><td>旧存档无 party/mp 时自动迁移为 [player] 并补齐全部 16 字段；this.player === party[0]。</td></tr>
+<tr><th><code>multi_battle_and_compact_hud</code><br><span class="ok">PASS 通过</span></th><td>多角色回合按成员顺序执行；东海 Boss 战我方立牌 2 个，左上 #party-extra-list 显示队友 HP/MP 行，支持普攻/特技或法术/道具/防御、自动战斗与 2x。</td></tr>
+<tr><th><code>story_events_three_triggers</code><br><span class="ok">PASS 通过</span></th><td>三类触发器全部实测触发：{"onTalk":4,"onEnterMap":1,"onUseKeyItem":1}；链式动作覆盖 showDialog/giveItem/giveMoney/setFlag/startBossBattle/clearObstacle/unlockPortal/recruitMember。</td></tr>
+<tr><th><code>boss_fixed_no_escape</code><br><span class="ok">PASS 通过</span></th><td>固定 Boss 战 cannotEscape=true 且逃跑菜单禁用；Boss 战中探索地图 NPC 可见数 0，战后非剧情隐藏 NPC 恢复。</td></tr>
+<tr><th><code>boss_break_shield</code><br><span class="ok">PASS 通过</span></th><td>护盾中普攻 raw=29 -&gt; 实际 4（比例 0.138，提示破防）；战斗道具栏使用定海珠后护盾解除、光环与横幅播放、秘宝库存不变（2-&gt;2）；破防后普攻恢复全额（dmg=46=rawDmg）。</td></tr>
+<tr><th><code>chapter_1_full_6_steps</code><br><span class="ok">PASS 通过</span></th><td>1-1 ~ 1-6 全部按序闭环：stage 0→1→2→3→4→6；最终 chapter1_complete=true，party 长度 2，小龙女三法术齐全=true。</td></tr>
+<tr><th><code>xiaolongnv_spells_verified</code><br><span class="ok">PASS 通过</span></th><td>提神术耗 3MP 回 43 HP；扰魂术耗 6MP 造成 46 法伤；解毒术耗 3MP 解除中毒。</td></tr>
+<tr><th><code>party_save_load_ok</code><br><span class="ok">PASS 通过</span></th><td>双人 party 存档读档完整恢复（成员2 MP 恢复为 36、HP 48、chapter1_complete 恢复、跟随立牌恢复）。</td></tr>
+<tr><th><code>followers_coast_check</code><br><span class="ok">PASS 通过</span></th><td>海岸地图（id=239）16 步路径队列跟随：英雄行走 4.47m，跟随者保持世界距离 1.41m、屏幕间距 73px。</td></tr>
+<tr><th><code>side_quest_shrine_and_hidden</code><br><span class="ok">PASS 通过</span></th><td>石泉谷静立 3 秒回满 HP/MP 并解毒（触发次数 0→1）；地图2隐藏点 3/3 全收集发放银两 +60 与称号「寻宝小行家」，任务面板支线分页可见且不压状态卡。</td></tr>
+<tr><th><code>zero_errors_and_compat</code><br><span class="ok">PASS 通过</span></th><td>JS 控制台 error/未捕获异常 0 条，测试泵错误 0 条；chibi3d 未加载；全部脚本 ?v=20261230v33；原渲染 passes 为 ["RenderPass","UnrealBloomPass","ShaderPass"]。</td></tr></table></div>
+
+<h2>四、第一章实测截图（v20261230v33 重跑通过）</h2>
+<div class="card"><h3>第一章验收图 1：小龙女入队后在带海岸/水域的户外地图双人跟随</h3><p><code>https://c5f5mc9f.qwenwork.host/shots/party_follow_coast.jpg</code></p><img src="shots/party_follow_coast.jpg" style="max-width:100%;border:1px solid #c9b892;border-radius:6px"></div>
+<div class="card"><h3>第一章验收图 2a：小龙女施放提神术（双人小队对阵东海龙王）</h3><p><code>https://c5f5mc9f.qwenwork.host/shots/battle_xiaolongnv_tishen.jpg</code></p><img src="shots/battle_xiaolongnv_tishen.jpg" style="max-width:100%;border:1px solid #c9b892;border-radius:6px"></div>
+<div class="card"><h3>第一章验收图 2b：定海珠破除东海龙王水幕护盾瞬间</h3><p><code>https://c5f5mc9f.qwenwork.host/shots/battle_dinghaizhu_break.jpg</code></p><img src="shots/battle_dinghaizhu_break.jpg" style="max-width:100%;border:1px solid #c9b892;border-radius:6px"></div>
+<div class="card"><h3>第一章支线面板：任务面板「支线/探索」分页与隐藏收集奖励</h3><p><code>https://c5f5mc9f.qwenwork.host/shots/quest_side_panel.jpg</code></p><img src="shots/quest_side_panel.jpg" style="max-width:100%;border:1px solid #c9b892;border-radius:6px"></div>
+<h2>五、第二章实测截图（已视觉复核）</h2>
+<div class="card"><h3>2-3 杨戬入队后三人小队（哪吒、小龙女、杨戬）大地图列队与左上三行小队状态卡</h3><p><code>https://c5f5mc9f.qwenwork.host/shots/ch2_party_three_yangjian.jpg</code></p><img src="shots/ch2_party_three_yangjian.jpg" style="max-width:100%;border:1px solid #c9b892;border-radius:6px"></div>
+<div class="card"><h3>2-4 九龙四恶人四 Boss 邪阵：祭出秘宝遁龙椿破阵瞬间（「遁龙伏魔」横幅、光环与三人小队）</h3><p><code>https://c5f5mc9f.qwenwork.host/shots/ch2_battle_jiulong_break.jpg</code></p><img src="shots/ch2_battle_jiulong_break.jpg" style="max-width:100%;border:1px solid #c9b892;border-radius:6px"></div>
+<div class="card"><h3>四人小队满编 Boss 战：哪吒、小龙女、杨戬、姜子牙对阵闻太师（四立牌同场）</h3><p><code>https://c5f5mc9f.qwenwork.host/shots/ch2_battle_four_wentai.jpg</code></p><img src="shots/ch2_battle_four_wentai.jpg" style="max-width:100%;border:1px solid #c9b892;border-radius:6px"></div>
+<div class="card"><h3>第二章完结：四人小队齐聚（哪吒、小龙女、杨戬、姜子牙）与「第二章完·群英结义」任务面板</h3><p><code>https://c5f5mc9f.qwenwork.host/shots/ch2_party_four_complete.jpg</code></p><img src="shots/ch2_party_four_complete.jpg" style="max-width:100%;border:1px solid #c9b892;border-radius:6px"></div>
+<div class="card"><h3>第二章支线与十殿进度分页：铁链支线已完成、十殿磨炼 10/10 与称号「十殿明王」</h3><p><code>https://c5f5mc9f.qwenwork.host/shots/ch2_side_panel_quests.jpg</code></p><img src="shots/ch2_side_panel_quests.jpg" style="max-width:100%;border:1px solid #c9b892;border-radius:6px"></div>
+</main></body></html>

@@ -75,12 +75,17 @@
     }
 
     _applyInfo(info) {
-      this.mat.map = info.tex;
-      this.mat.emissiveMap = info.tex;
-      this.mat.needsUpdate = true;
-      this.depthMat.map = info.tex;
-      this.depthMat.needsUpdate = true;
-      this.mesh.geometry = this.geoFor(info);
+      if (this._curInfo === info) return;
+      this._curInfo = info;
+      if (this.mat.map !== info.tex) {
+        this.mat.map = info.tex;
+        this.mat.emissiveMap = info.tex;
+        this.mat.needsUpdate = true;
+        this.depthMat.map = info.tex;
+        this.depthMat.needsUpdate = true;
+      }
+      const nextGeo = this.geoFor(info);
+      if (this.mesh.geometry !== nextGeo) this.mesh.geometry = nextGeo;
     }
 
     setInfo(info) { if (info) this._applyInfo(info); }
@@ -120,13 +125,34 @@
     }
   }
 
+  FS.ROLE_MANIFEST = {"hero":{"down":[1,2],"left":[1,2],"right":[1,2],"up":[1,2]},"hero_fly":{"down":[1,2],"left":[1,2],"right":[1,2],"up":[1,2]},"hero_head":{"down":[1,2],"left":[1,2],"right":[1,2],"up":[1,2]},"npc001":{"down":[1,2],"left":[1,2],"right":[1,2],"up":[1,2]},"npc002":{"down":[1,2],"left":[1,2],"right":[1,2],"up":[1,2]},"npc003":{"down":[1,2],"left":[1,2],"right":[1,2],"up":[1,2]},"npc004":{"down":[1,2],"left":[1,2],"right":[1,2],"up":[1,2]},"npc005":{"down":[1,2],"left":[1,2],"right":[1,2],"up":[1,2]},"npc006":{"down":[1,2]},"npc007":{"down":[1,2],"left":[1,2],"right":[1,2],"up":[1,2]},"npc008":{"down":[1,2],"left":[1,2],"right":[1,2],"up":[1,2]},"npc009":{"down":[1,2]},"npc010":{"down":[1,2],"left":[1,2],"right":[1,2],"up":[1,2]},"npc011":{"down":[1,2],"left":[1,2],"right":[1,2],"up":[1,2]},"npc012":{"down":[1,2],"left":[1,2],"right":[1,2],"up":[1,2]},"npc013":{"down":[1,2],"left":[1,2],"right":[1,2],"up":[1,2]},"npc014":{"down":[1,2],"left":[1,2],"right":[1,2],"up":[1,2]},"npc015":{"down":[1,2],"left":[1,2],"right":[1,2],"up":[1,2]},"npc016":{"down":[1,2],"left":[1,2],"right":[1,2],"up":[1,2]},"npc017":{"down":[1],"left":[1,2]},"npc018":{"up":[1,2]},"npc019":{"down":[1,2],"left":[1,2],"right":[1,2],"up":[1,2]},"npc020":{"down":[1,2],"left":[1,2],"right":[1,2],"up":[1,2]},"npc021":{"down":[1,2],"left":[1,2],"right":[1,2],"up":[1,2]},"npc022":{"down":[1,2],"left":[1,2],"right":[1,2],"up":[1,2]},"npc023":{"down":[1,2],"left":[1,2],"right":[1,2],"up":[1,2]},"npc024":{"down":[1,2],"left":[1,2],"right":[1,2],"up":[1,2]},"npc025":{"down":[1,2],"left":[1,2],"right":[1,2],"up":[1,2]},"npc026":{"down":[1,2],"left":[1,2],"right":[1,2],"up":[1,2]},"npc027":{"down":[1,2]},"npc028":{"down":[1,2]},"npc029":{"down":[1,2],"left":[1,2],"right":[1,2],"up":[1,2]},"npc030":{"down":[1,2]},"npc031":{"down":[1,2],"left":[1,2],"right":[1,2],"up":[1,2]},"npc032":{"down":[1,2],"left":[1,2],"right":[1,2],"up":[1,2]},"npc033":{"down":[1,2],"left":[1,2],"right":[1,2],"up":[1,2]},"npc034":{"down":[1,2],"left":[1,2],"right":[1,2],"up":[1,2]},"npc035":{"down":[1,2],"left":[1,2],"right":[1,2],"up":[1,2]},"npc036":{"down":[1,2],"left":[1,2],"right":[1,2],"up":[1,2]},"npc037":{"down":[1,2],"left":[1,2],"right":[1,2],"up":[1,2]},"npc038":{"down":[1,2]},"npc039":{"down":[1,2]},"npc040":{"down":[1,2]},"npc041":{"down":[1],"right":[1,2]},"npc042":{"down":[1],"left":[1,2]},"npc043":{"down":[1,2]},"npc044":{"down":[1,2],"left":[1,2],"right":[1,2],"up":[1,2]},"npc045":{"down":[1,2],"left":[1,2],"right":[1,2],"up":[1,2]},"npc046":{"down":[1,2]},"npc047":{"down":[1,2]},"npc048":{"down":[1,2]},"npc049":{"down":[1,2],"left":[1,2],"right":[1,2],"up":[1,2]},"npc050":{"down":[1,2],"left":[1,2],"right":[1,2],"up":[1,2]},"npc051":{"down":[1],"left":[1,2]},"npc052":{"down":[1,2],"left":[1,2],"right":[1,2],"up":[1,2]},"npc053":{"down":[1,2],"up":[1,2]},"npc054":{"down":[1,2],"left":[1,2],"right":[1,2],"up":[1,2]},"npc055":{"down":[1,2],"left":[1,2],"right":[1,2],"up":[1,2]},"npc056":{"down":[1,2],"left":[1,2],"right":[1,2],"up":[1,2]},"npc057":{"down":[1],"left":[1,2]},"npc058":{"down":[1,2],"left":[1,2],"right":[1,2],"up":[1,2]},"npc061":{"down":[1],"right":[1,2]},"npc062":{"down":[1]},"npc063":{"down":[1,2]},"npc064":{"down":[1,2]},"npc065":{"down":[1,2],"left":[1,2],"right":[1,2],"up":[1,2]}};
   FS.createCharActor = async function (base, worldHeight) {
-    // 优先使用原版外部 PNG；缺失方向/文件由 PixelAtlas 自动回退到 32×32 程序化像素贴图（或 FS_PIXEL_OVERRIDES 外部图集）
+    // v40: 查表仅请求磁盘真实存在的角色方向帧（杜绝 116 张缺失帧 404），缺帧优先复用同角色已有帧
     const dirs = ['down', 'up', 'left', 'right'];
     const frames = { up: [], down: [], left: [], right: [] };
+    const entry = FS.ROLE_MANIFEST && FS.ROLE_MANIFEST[base];
+    const hasFile = (d, f) => !!(entry && entry[d] && entry[d].indexOf(f) !== -1);
+    const loaded = {};
     for (const d of dirs) {
       for (let f = 1; f <= 2; f++) {
-        frames[d][f - 1] = await FS.PixelAtlas.getRoleFrameInfo(base, d, f);
+        if (hasFile(d, f)) {
+          loaded[d + '_' + f] = await FS.PixelAtlas.getRoleFrameInfo(base, d, f);
+        }
+      }
+    }
+    const anyLoaded = loaded.down_1 || loaded.down_2 || loaded.left_1 || loaded.right_1 || loaded.up_1 || Object.values(loaded)[0] || null;
+    const altDir = { down: ['up', 'left', 'right'], up: ['down', 'left', 'right'], left: ['right', 'down', 'up'], right: ['left', 'down', 'up'] };
+    for (const d of dirs) {
+      for (let f = 1; f <= 2; f++) {
+        let info = loaded[d + '_' + f] || loaded[d + '_1'] || loaded[d + '_2'];
+        if (!info) {
+          for (const ad of altDir[d]) {
+            if (loaded[ad + '_' + f]) { info = loaded[ad + '_' + f]; break; }
+            if (loaded[ad + '_1']) { info = loaded[ad + '_1']; break; }
+          }
+        }
+        if (!info) info = anyLoaded || await FS.PixelAtlas.getRoleFrameInfo(base, d, f);
+        frames[d][f - 1] = info;
       }
     }
     const actor = new CylPaper(frames.down[0], worldHeight || 1.35);

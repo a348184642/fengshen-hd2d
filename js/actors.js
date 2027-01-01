@@ -221,6 +221,18 @@
           this.star.rotation.y = t * 2.2;
           this.star.position.y = 1.42 + Math.sin(t * 3.2) * 0.12;
         }
+      },
+      dispose() {
+        const mats = new Set(), geos = new Set();
+        g.traverse(o => {
+          if (o.geometry) geos.add(o.geometry);
+          if (o.material) {
+            if (Array.isArray(o.material)) o.material.forEach(m => mats.add(m));
+            else mats.add(o.material);
+          }
+        });
+        geos.forEach(geo => geo.dispose());
+        mats.forEach(mat => mat.dispose());
       }
     };
   };
@@ -238,15 +250,24 @@
     sp.position.y = 0.25;
     sp.scale.set(0.5, 0.5, 1);
     g.add(sp);
-    return { group: g, taken: !!taken, update(t) { if (!this.taken) { const s = 0.8 + Math.sin(t * 4) * 0.25; ring.scale.set(s, 1, s); sp.position.y = 0.22 + Math.sin(t * 3) * 0.06; } } };
+    return {
+      group: g, taken: !!taken,
+      update(t) { if (!this.taken) { const s = 0.8 + Math.sin(t * 4) * 0.25; ring.scale.set(s, 1, s); sp.position.y = 0.22 + Math.sin(t * 3) * 0.06; } },
+      dispose() { ringG.dispose(); ringM.dispose(); sp.material.dispose(); }
+    };
   };
 
-  // 立体传送法阵（在传送点上画一个柔和光圈提示出口）
+  // 立体传送法阵（共享几何体与材质，切图零显存泄漏）
+  let _sharedWarpGeo = null, _sharedWarpMat = null;
   FS.createWarpMarker = function () {
-    const g = new THREE.PlaneGeometry(0.7, 0.7);
-    g.rotateX(-Math.PI / 2);
-    const m = new THREE.MeshBasicMaterial({ map: FS.Assets.glowTexture(), color: 0x6ab8ff, transparent: true, opacity: 0.3, blending: THREE.AdditiveBlending, depthWrite: false });
-    const mesh = new THREE.Mesh(g, m);
+    if (!_sharedWarpGeo) {
+      _sharedWarpGeo = new THREE.PlaneGeometry(0.7, 0.7);
+      _sharedWarpGeo.rotateX(-Math.PI / 2);
+    }
+    if (!_sharedWarpMat) {
+      _sharedWarpMat = new THREE.MeshBasicMaterial({ map: FS.Assets.glowTexture(), color: 0x6ab8ff, transparent: true, opacity: 0.3, blending: THREE.AdditiveBlending, depthWrite: false });
+    }
+    const mesh = new THREE.Mesh(_sharedWarpGeo, _sharedWarpMat);
     mesh.position.y = 0.03;
     return mesh;
   };
@@ -348,10 +369,10 @@
         geo.setAttribute('color', new THREE.Float32BufferAttribute(C, 3));
         geo.computeBoundingSphere();
       } else {
-        geo = new THREE.BoxGeometry(0.5, targetH, 0.5);
+        return null; // v40: 全透明图直接跳过，不生成无顶点色黑盒
       }
     } else {
-      geo = new THREE.BoxGeometry(0.5, targetH, 0.5);
+      return null;
     }
     const mat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.62, metalness: 0.05 });
     const group = new THREE.Group();

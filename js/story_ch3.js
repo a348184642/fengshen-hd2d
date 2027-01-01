@@ -137,7 +137,7 @@
 
   regBoss('ch3_wukong', {
     name: '美猴王', sourceMonsterId: 118, bannerText: '齐 天 美 猴 王',
-    enemies: [{ monsterId: 118, name: '美猴王', hp: 820, atk: 41, def: 23, exp: 600, money: 500, isMainBoss: true }],
+    enemies: [{ monsterId: 118, name: '美猴王', hp: 1450, atk: 64, def: 32, exp: 750, money: 620, isMainBoss: true }],
     exp: 680, money: 560, shield: false,
     introLines: [
       { speaker: '旁白', text: '水帘洞瀑布银练飞泻，石座上的美猴王跃然而起，金箍棒直指洞前！' },
@@ -153,7 +153,7 @@
   const wtCfg = SE.bosses['ch2_wentai_bonus'] || {};
   wtCfg.id = 'ch2_wentai_bonus'; wtCfg.name = '闻太师'; wtCfg.sourceMonsterId = 139;
   wtCfg.bannerText = '闻 太 师'; wtCfg.cannotEscape = true; wtCfg.hideNpcOnWin = true;
-  wtCfg.enemies = [{ monsterId: 139, name: '闻太师', hp: 1080, atk: 47, def: 28, exp: 950, money: 950, poisonOnHitChance: 0.18, isMainBoss: true }];
+  wtCfg.enemies = [{ monsterId: 139, name: '闻太师', hp: 1950, atk: 78, def: 42, exp: 1200, money: 1100, poisonOnHitChance: 0.22, isMainBoss: true }];
   wtCfg.exp = 980; wtCfg.money = 980; wtCfg.shield = false;
   wtCfg.loseRespawn = { map: M.QINGLONG_1, tx: 20, ty: 30, toast: '败于闻太师手下，退回青龙关一层休整（可随时整备再来）' };
   wtCfg.introLines = [{ speaker: '闻太师', text: '你们要讨伐纣王，实在是太大胆了，看我闻太师怎么对付你们！' }];
@@ -162,7 +162,7 @@
 
   regBoss('ch3_zhiji', {
     name: '稚鸡精', sourceMonsterId: 158, bannerText: '稚 鸡 精',
-    enemies: [{ monsterId: 158, name: '稚鸡精', hp: 640, atk: 40, def: 22, exp: 480, money: 420, poisonOnHitChance: 0.25, isMainBoss: true }],
+    enemies: [{ monsterId: 158, name: '稚鸡精', hp: 1400, atk: 74, def: 36, exp: 680, money: 580, poisonOnHitChance: 0.28, isMainBoss: true }],
     exp: 520, money: 450,
     shield: makeShield(ITEM.KUNYAO, '捆妖绳', {
       damageScale: 0.08, tagLabel: '狐妖护光', scaleLabel: '妖光减伤', breakBannerText: '捆 妖 破 邪',
@@ -178,7 +178,7 @@
 
   regBoss('ch3_pipa_chaoge', {
     name: '琵琶精', sourceMonsterId: 80, bannerText: '琵 琶 精',
-    enemies: [{ monsterId: 80, name: '琵琶精', hp: 590, atk: 41, def: 21, exp: 480, money: 420, poisonOnHitChance: 0.2, isMainBoss: true }],
+    enemies: [{ monsterId: 80, name: '琵琶精', hp: 1320, atk: 76, def: 34, exp: 680, money: 580, poisonOnHitChance: 0.25, isMainBoss: true }],
     exp: 520, money: 450,
     shield: makeShield(ITEM.KUNYAO, '捆妖绳', {
       damageScale: 0.08, tagLabel: '琵琶魔音', scaleLabel: '魔音减伤', breakBannerText: '捆 妖 破 邪',
@@ -194,7 +194,7 @@
 
   regBoss('ch3_daji', {
     name: '妲己（九尾狐妖）', sourceMonsterId: 161, bannerText: '狐 妖 妲 己',
-    enemies: [{ monsterId: 161, name: '妲己', hp: 980, atk: 46, def: 25, exp: 800, money: 800, poisonOnHitChance: 0.25, isMainBoss: true }],
+    enemies: [{ monsterId: 161, name: '妲己', hp: 2250, atk: 88, def: 44, exp: 1100, money: 1000, poisonOnHitChance: 0.30, isMainBoss: true }],
     exp: 900, money: 900,
     shield: makeShield(ITEM.XUEHULU, '血葫芦', {
       damageScale: 0.07, tagLabel: '九尾狐火', scaleLabel: '狐火减伤', breakBannerText: '血 葫 收 妖',
@@ -213,7 +213,7 @@
 
   regBoss('ch3_zhouwang', {
     name: '纣王（暴君）', sourceMonsterId: 171, bannerText: '暴 君 纣 王',
-    enemies: [{ monsterId: 171, name: '纣王', hp: 1480, atk: 52, def: 30, exp: 1400, money: 1600, poisonOnHitChance: 0.2, isMainBoss: true }],
+    enemies: [{ monsterId: 171, name: '纣王', hp: 3400, atk: 104, def: 52, exp: 1800, money: 2000, poisonOnHitChance: 0.25, isMainBoss: true }],
     exp: 1500, money: 1800,
     shield: makeShield(ITEM.JIULONGZHAO, '九龙罩', {
       damageScale: 0.08, tagLabel: '真龙气运', scaleLabel: '龙气护体', breakBannerText: '九 龙 神 火',
@@ -1147,7 +1147,7 @@
             { speaker: '哪吒', text: '你宠信狐妖、炮烙忠良、酒池肉林，天下苦你久矣！今天不是你死，就是我亡！' }
           ] },
           { startBossBattle: 'ch3_zhouwang', winActions: [
-            { setFlag: { ch3_zhouwang_defeated: 1, chapter3_complete: 1, game_ending_complete: 1 } },
+            { setFlag: { ch3_zhouwang_defeated: 1, chapter3_complete: 1, ch3_complete: 1, game_ending_complete: 1 } },
             { restoreParty: true },
             { showDialog: [
               { speaker: '旁白', text: '四人合力，终于将纣王打败了！' },
