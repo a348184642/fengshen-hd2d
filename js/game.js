@@ -13,6 +13,15 @@
     jiangziya: { id: 'jiangziya', name: '姜子牙', spriteKey: 'npc004', lv: 10, exp: 0, hp: 58, maxHp: 58, mp: 78, maxMp: 78, qi: 6, at: 21, df: 13, spd: 12, weapon: 68, weaponBonus: 18, weaponLabel: '姜太公钓竿', armor: 20, skills: ['hunShui', 'jiBing', 'tianGang', 'xuanGuang', 'qiangShen'] }
   };
 
+
+  // v37: 四主角等级成长习得法术表（老存档升级或读档时自动补齐）
+  FS.SKILL_UNLOCKS = {
+    nezha:      [{ lv: 10, id: 'sanMeiHuo' }, { lv: 14, id: 'fengHuoLun' }],
+    xiaolongnv: [{ lv: 9,  id: 'bingPoJue' }, { lv: 13, id: 'ganLuShu' }],
+    yangjian:   [{ lv: 11, id: 'tianYanPo' }, { lv: 15, id: 'baGuaHuTi' }],
+    jiangziya:  [{ lv: 14, id: 'jiuTianLei' }, { lv: 17, id: 'fengShenGuang' }]
+  };
+
   FS.qualityPreset = 'high';
 
   const Game = {
@@ -24,6 +33,7 @@
     camInit: false,
     flags: {},
     inv: {},
+    bestiary: {},
     player: { lv: 5, exp: 292, hp: 35, maxHp: 35, at: 16, df: 8, money: 100, qi: 6, weapon: 1, armor: 20 },
     party: null, partyActors: [], heroPath: [], storyInteractables: [], storyBlockers: [], _pendingStoryNpcJobs: [],
     battleCooldown: 2.5, encGauge: 0, noEncUntil: 0,
@@ -276,7 +286,7 @@
         const p0 = this.normalizeMember(this.player || this.createMemberFromTemplate('nezha'));
         this.party = [p0];
       } else {
-        for (let i = 0; i < this.party.length; i++) this.party[i] = this.normalizeMember(this.party[i]);
+        for (let i = 0; i < this.party.length; i++) { this.party[i] = this.normalizeMember(this.party[i]); this.syncMemberSkills(this.party[i], false); }
       }
       this.player = this.party[0];
       return this.party;
@@ -463,6 +473,7 @@
 
     newGame() {
       this.flags = {};
+      this.bestiary = {};
       this.partyReserve = [];
       this.inv = { 93: 5, 97: 2 };
       this.disposePartyActors();
@@ -484,6 +495,54 @@
           if (this.state === 'field' && !this.ui.dlg) this.ui.showStory(1, { name: '哪吒' });
         }, 650);
       } });
+    },
+
+    syncMemberSkills(m, announce) {
+      if (!m || !m.id) return [];
+      const table = FS.SKILL_UNLOCKS && FS.SKILL_UNLOCKS[m.id];
+      if (!table) return [];
+      if (!Array.isArray(m.skills)) m.skills = (FS.PARTY_TEMPLATES[m.id] && FS.PARTY_TEMPLATES[m.id].skills || []).slice();
+      const learned = [];
+      for (const rule of table) {
+        if ((m.lv || 1) >= rule.lv && m.skills.indexOf(rule.id) === -1) {
+          m.skills.push(rule.id);
+          const sk = FS.SKILL_LIBRARY && FS.SKILL_LIBRARY[rule.id];
+          learned.push(sk ? sk.name : rule.id);
+        }
+      }
+      if (announce && learned.length && this.ui && this.ui.toast) {
+        this.ui.toast(`${m.name}领悟新法术：${learned.join('、')}！`, 4200);
+      }
+      return learned;
+    },
+
+    recordBestiary(enemy, defeated) {
+      if (!enemy) return;
+      if (!this.bestiary || typeof this.bestiary !== 'object') this.bestiary = {};
+      const md = enemy.md || enemy;
+      const key = enemy.monsterId ? String(enemy.monsterId) : ('boss_' + (enemy.bossId || md.name || enemy.name || 'unknown'));
+      let rec = this.bestiary[key];
+      if (!rec) {
+        rec = {
+          key,
+          monsterId: enemy.monsterId || null,
+          name: md.name || enemy.name || '未知妖魔',
+          res: md.res || '',
+          hp: enemy.baseMaxHp || enemy.maxHp || md.hp || 0,
+          atk: enemy.baseAtk || md.atk || 0,
+          def: enemy.baseDef || md.def || 0,
+          exp: enemy.exp != null ? enemy.exp : (md.exp || 0),
+          money: enemy.money != null ? enemy.money : (md.money || 0),
+          isBoss: !!enemy.isMainBoss,
+          seen: 0,
+          defeated: 0,
+          firstSeenAt: Date.now()
+        };
+        this.bestiary[key] = rec;
+      }
+      if (defeated) rec.defeated = (rec.defeated || 0) + 1;
+      else rec.seen = (rec.seen || 0) + 1;
+      if (enemy.isMainBoss) rec.isBoss = true;
     },
 
     refreshLevelStats(target) {
@@ -517,6 +576,7 @@
       p.mp = FS.clamp(p.mp == null ? p.maxMp : p.mp, 0, p.maxMp);
       if (p.hp > p.maxHp) p.hp = p.maxHp;
       if (p.hp < 0) p.hp = 0;
+      this.syncMemberSkills(p, false);
     },
 
     grantExp(exp, money) {
@@ -529,7 +589,8 @@
         this.refreshLevelStats(m);
         if (m.lv > oldLv) {
           m.hp = m.maxHp; m.mp = m.maxMp;
-          leveled.push(m.name + ' 升至 Lv.' + m.lv);
+          const newly = this.syncMemberSkills(m, false);
+          leveled.push(m.name + ' 升至 Lv.' + m.lv + (newly.length ? `（习得${newly.join('、')}）` : ''));
         }
       }
       if (leveled.length) {
@@ -821,7 +882,7 @@
       const mapName = (this.mapMeta && (this.mapMeta.name || this.mapMeta.desc)) || ('地图 ' + this.mapId);
       const ok = FS.saveGame({
         saveVersion: 3, player: this.player, party: this.party, partyReserve: this.partyReserve || [],
-        inv: this.inv, flags: this.flags, mapId: this.mapId, mapName, chapterLabel: chLabel,
+        inv: this.inv, flags: this.flags, bestiary: this.bestiary || {}, mapId: this.mapId, mapName, chapterLabel: chLabel,
         tx, ty, dir: this.heroActor.dirKey, camYaw: this.camYaw
       }, slot || 0);
       if (showToast) {
@@ -836,6 +897,7 @@
       const s = FS.loadGame(slot !== undefined ? slot : 0);
       if (!s) { this.ui.toast('该槽位还没有存档'); return false; }
       this.inv = s.inv || {}; this.flags = s.flags || {};
+      this.bestiary = (s.bestiary && typeof s.bestiary === 'object') ? s.bestiary : {};
       this.partyReserve = Array.isArray(s.partyReserve) ? s.partyReserve : [];
       const rawParty = Array.isArray(s.party) && s.party.length ? s.party : [s.player || this.player];
       this.party = rawParty.map(m => this.normalizeMember(m));

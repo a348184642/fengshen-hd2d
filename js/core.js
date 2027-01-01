@@ -273,6 +273,30 @@
       return { slot: idx, label: idx === 0 ? '自动存档' : ('存档位 ' + idx), data: s };
     });
   };
+
+  // v37: 战斗难度档位（持久化于 localStorage，随时可在设置菜单切换）
+  FS.DIFFICULTY_PRESETS = {
+    story:  { id: 'story',  label: '轻松叙事', desc: '敌方气血×0.75、攻击×0.78，经验与银两×1.25，适合轻松体验全三章剧情', enemyHp: 0.75, enemyAtk: 0.78, enemyDef: 0.90, expMult: 1.25, moneyMult: 1.25 },
+    normal: { id: 'normal', label: '经典原味', desc: '贴近原版数值节奏（全倍率 1.0），推荐默认体验', enemyHp: 1.0,  enemyAtk: 1.0,  enemyDef: 1.0,  expMult: 1.0,  moneyMult: 1.0  },
+    hard:   { id: 'hard',   label: '封神修罗', desc: '敌方气血×1.35、攻击×1.25、防御×1.15，经验×1.35、银两×1.30，适合硬核策略挑战', enemyHp: 1.35, enemyAtk: 1.25, enemyDef: 1.15, expMult: 1.35, moneyMult: 1.30 }
+  };
+  FS.getDifficultyId = function () {
+    try {
+      const id = localStorage.getItem('fsb_difficulty');
+      if (id && FS.DIFFICULTY_PRESETS[id]) return id;
+    } catch (e) {}
+    return FS._difficultyId || 'normal';
+  };
+  FS.getDifficulty = function () {
+    return FS.DIFFICULTY_PRESETS[FS.getDifficultyId()] || FS.DIFFICULTY_PRESETS.normal;
+  };
+  FS.setDifficulty = function (id) {
+    if (!FS.DIFFICULTY_PRESETS[id]) id = 'normal';
+    FS._difficultyId = id;
+    try { localStorage.setItem('fsb_difficulty', id); } catch (e) {}
+    return FS.DIFFICULTY_PRESETS[id];
+  };
+
   FS.hasSave = function () {
     for (let i = 0; i < FS.SAVE_SLOT_KEYS.length; i++) {
       if (FS.loadGame(i)) return true;

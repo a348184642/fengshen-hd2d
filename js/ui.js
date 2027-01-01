@@ -28,6 +28,8 @@
       // 第二阶段：2D 发光粒子画布 + 折叠菜单与头像初始化
       this.p2 = [];
       this.rings2d = [];
+      this.bolts2d = [];
+      this.beams2d = [];
       this.fxSpeed = 1;
       this.hudFoldOpen = false;
       const fxCv = document.createElement('canvas');
@@ -301,27 +303,82 @@
     // 2D 发光粒子与法宝光环（乾坤圈金环 / 混天绫红蓝流光）
     spawnSkillParticles2D(worldPos, kind, countOverride) {
       const palettes = {
-        qianKun: ['#fff6c8', '#ffd24a', '#ff9d2e', '#ffe680'],
-        sweep: ['#7fe0ff', '#ff5c42', '#ffd166', '#ff9478'],
-        normal: ['#ffffff', '#ffe28a', '#ffc24a']
+        qianKun:     ['#fff6c8', '#ffd24a', '#ff9d2e', '#ffe680'],
+        sweep:       ['#7fe0ff', '#ff5c42', '#ffd166', '#ff9478'],
+        fire:        ['#fff2b2', '#ffaa2b', '#ff4f1f', '#ff2a18'],
+        thunder:     ['#ffffff', '#b8ecff', '#5ec8ff', '#8f9bff'],
+        poison:      ['#d6ff7a', '#70e842', '#9e4dff', '#3bb858'],
+        holy:        ['#ffffff', '#fff0a6', '#e0b3ff', '#ffd24a'],
+        water:       ['#e8fbff', '#7ee6ff', '#32a8f0', '#5c7cff'],
+        heal:        ['#eafff2', '#7effb2', '#ffe885', '#42d68a'],
+        buff:        ['#fff6c4', '#ffd052', '#78ccff', '#ffb838'],
+        sleep:       ['#f0e6ff', '#b58cff', '#7c64e6', '#d8c8ff'],
+        shieldBreak: ['#ffffff', '#8ff8ff', '#ffe98a', '#ff9a3c'],
+        normal:      ['#ffffff', '#ffe28a', '#ffc24a']
       };
       const cols = palettes[kind] || palettes.normal;
-      const n = countOverride || (kind === 'qianKun' ? 38 : kind === 'sweep' ? 32 : 14);
+      const n = countOverride || (kind === 'shieldBreak' ? 44 : kind === 'qianKun' ? 38 : kind === 'sweep' ? 32 : kind === 'normal' ? 14 : 26);
+      const isUpward = (kind === 'fire' || kind === 'heal' || kind === 'buff' || kind === 'poison' || kind === 'sleep');
       for (let i = 0; i < n; i++) {
         const a = (Math.PI * 2 * i) / n + Math.random() * 0.35;
-        const sp = FS.rand(60, kind === 'normal' ? 190 : 320);
+        const sp = FS.rand(kind === 'sleep' ? 28 : 60, kind === 'normal' ? 190 : (kind === 'shieldBreak' ? 380 : 310));
+        const vx = isUpward ? FS.rand(-95, 95) : Math.cos(a) * sp;
+        const vy = isUpward ? FS.rand(-240, -65) : Math.sin(a) * sp - 60;
         this.p2.push({
           wx: worldPos.x, wy: worldPos.y, wz: worldPos.z,
-          ox: 0, oy: 0, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp - 60,
+          ox: isUpward ? FS.rand(-34, 34) : 0, oy: isUpward ? FS.rand(-10, 26) : 0,
+          vx, vy,
           size: (Math.random() < 0.5 ? 3 : 5) * (this.fxSpeed > 1 ? 1.1 : 1),
-          color: cols[i % cols.length], age: 0, life: FS.rand(0.32, 0.55), grav: 420
+          color: cols[i % cols.length], age: 0,
+          life: FS.rand(kind === 'sleep' ? 0.55 : 0.34, kind === 'sleep' ? 0.9 : 0.62),
+          grav: isUpward ? (kind === 'fire' || kind === 'heal' ? -90 : 40) : 420
         });
       }
+      if (!this.bolts2d) this.bolts2d = [];
+      if (!this.beams2d) this.beams2d = [];
+
       if (kind === 'qianKun') {
         this.rings2d.push({ wx: worldPos.x, wy: worldPos.y, wz: worldPos.z, r0: 8, r1: 92, color: '#ffd24a', age: 0, life: 0.42, lw: 4 });
         this.rings2d.push({ wx: worldPos.x, wy: worldPos.y, wz: worldPos.z, r0: 4, r1: 60, color: '#fff4c2', age: 0, life: 0.32, lw: 2 });
       } else if (kind === 'sweep') {
         this.rings2d.push({ wx: worldPos.x, wy: worldPos.y, wz: worldPos.z, r0: 14, r1: 108, color: '#7fd8ff', age: 0, life: 0.38, lw: 3 });
+      } else if (kind === 'fire') {
+        this.beams2d.push({ wx: worldPos.x, wy: worldPos.y, wz: worldPos.z, w: 46, h: 210, color: '#ff6624', core: '#fff2b0', age: 0, life: 0.46 });
+        this.rings2d.push({ wx: worldPos.x, wy: worldPos.y, wz: worldPos.z, r0: 10, r1: 112, color: '#ff6b2b', age: 0, life: 0.44, lw: 4.5 });
+        this.rings2d.push({ wx: worldPos.x, wy: worldPos.y, wz: worldPos.z, r0: 6, r1: 72, color: '#ffd86b', age: 0, life: 0.34, lw: 2.5 });
+      } else if (kind === 'thunder') {
+        for (let b = 0; b < 3; b++) {
+          const segs = [];
+          let ox = FS.rand(-26, 26);
+          for (let s = 0; s <= 7; s++) {
+            const t = s / 7;
+            segs.push({ x: ox * (1 - t) + (s === 7 ? 0 : FS.rand(-22, 22)), y: -270 * (1 - t) });
+          }
+          this.bolts2d.push({ wx: worldPos.x, wy: worldPos.y, wz: worldPos.z, segs, color: b === 0 ? '#ffffff' : '#6ed2ff', lw: b === 0 ? 3.5 : 2, age: 0, life: 0.38 + b * 0.06 });
+        }
+        this.rings2d.push({ wx: worldPos.x, wy: worldPos.y, wz: worldPos.z, r0: 10, r1: 118, color: '#78d8ff', age: 0, life: 0.42, lw: 4 });
+      } else if (kind === 'poison') {
+        this.rings2d.push({ wx: worldPos.x, wy: worldPos.y, wz: worldPos.z, r0: 10, r1: 96, color: '#76e848', age: 0, life: 0.52, lw: 3.5 });
+        this.rings2d.push({ wx: worldPos.x, wy: worldPos.y, wz: worldPos.z, r0: 6, r1: 68, color: '#a855f7', age: 0, life: 0.42, lw: 2.5 });
+      } else if (kind === 'holy') {
+        this.beams2d.push({ wx: worldPos.x, wy: worldPos.y, wz: worldPos.z, w: 54, h: 280, color: '#d8b4ff', core: '#fffbe6', age: 0, life: 0.52 });
+        this.rings2d.push({ wx: worldPos.x, wy: worldPos.y, wz: worldPos.z, r0: 8, r1: 118, color: '#ffe580', age: 0, life: 0.48, lw: 4 });
+      } else if (kind === 'water') {
+        this.rings2d.push({ wx: worldPos.x, wy: worldPos.y, wz: worldPos.z, r0: 12, r1: 115, color: '#5ed8ff', age: 0, life: 0.48, lw: 4 });
+        this.rings2d.push({ wx: worldPos.x, wy: worldPos.y, wz: worldPos.z, r0: 4, r1: 78, color: '#c4f4ff', age: 0, life: 0.36, lw: 2 });
+      } else if (kind === 'heal') {
+        this.beams2d.push({ wx: worldPos.x, wy: worldPos.y, wz: worldPos.z, w: 38, h: 190, color: '#4ee896', core: '#f2fff7', age: 0, life: 0.55 });
+        this.rings2d.push({ wx: worldPos.x, wy: worldPos.y, wz: worldPos.z, r0: 8, r1: 82, color: '#78ffba', age: 0, life: 0.5, lw: 3 });
+      } else if (kind === 'buff') {
+        this.beams2d.push({ wx: worldPos.x, wy: worldPos.y, wz: worldPos.z, w: 40, h: 185, color: '#ffcb47', core: '#fff9db', age: 0, life: 0.48 });
+        this.rings2d.push({ wx: worldPos.x, wy: worldPos.y, wz: worldPos.z, r0: 6, r1: 88, color: '#ffe078', age: 0, life: 0.45, lw: 3.5 });
+      } else if (kind === 'sleep') {
+        this.rings2d.push({ wx: worldPos.x, wy: worldPos.y, wz: worldPos.z, r0: 10, r1: 92, color: '#b48cff', age: 0, life: 0.65, lw: 3 });
+        this.rings2d.push({ wx: worldPos.x, wy: worldPos.y, wz: worldPos.z, r0: 24, r1: 60, color: '#e2d4ff', age: 0, life: 0.55, lw: 2 });
+      } else if (kind === 'shieldBreak') {
+        this.beams2d.push({ wx: worldPos.x, wy: worldPos.y, wz: worldPos.z, w: 72, h: 320, color: '#7ff4ff', core: '#fffbe6', age: 0, life: 0.68 });
+        this.rings2d.push({ wx: worldPos.x, wy: worldPos.y, wz: worldPos.z, r0: 10, r1: 168, color: '#8ff8ff', age: 0, life: 0.72, lw: 6 });
+        this.rings2d.push({ wx: worldPos.x, wy: worldPos.y, wz: worldPos.z, r0: 6, r1: 120, color: '#ffe98a', age: 0, life: 0.58, lw: 4.5 });
       }
     },
 
@@ -384,6 +441,45 @@
         ctx.strokeStyle = r.color;
         ctx.lineWidth = Math.max(1.5, r.lw * (1 - p * 0.6));
         ctx.beginPath(); ctx.arc(cx, cy, r.r0 + (r.r1 - r.r0) * Math.sqrt(p), 0, Math.PI * 2); ctx.stroke();
+      }
+      if (this.beams2d) {
+        for (let i = this.beams2d.length - 1; i >= 0; i--) {
+          const b = this.beams2d[i];
+          b.age += sdt;
+          if (b.age >= b.life) { this.beams2d.splice(i, 1); continue; }
+          const p = b.age / b.life;
+          v.set(b.wx, b.wy, b.wz).project(this.game.camera);
+          const cx = (v.x * 0.5 + 0.5) * window.innerWidth;
+          const cy = (-v.y * 0.5 + 0.5) * window.innerHeight;
+          const w = b.w * (1 - p * 0.55);
+          const a = Math.sin(Math.min(1, p * 1.15) * Math.PI);
+          ctx.globalAlpha = a * 0.55;
+          ctx.fillStyle = b.color;
+          ctx.fillRect(Math.round(cx - w / 2), Math.round(cy - b.h), Math.round(w), Math.round(b.h + 18));
+          ctx.globalAlpha = a * 0.88;
+          ctx.fillStyle = b.core || '#ffffff';
+          ctx.fillRect(Math.round(cx - w * 0.22), Math.round(cy - b.h), Math.max(2, Math.round(w * 0.44)), Math.round(b.h + 14));
+        }
+      }
+      if (this.bolts2d) {
+        for (let i = this.bolts2d.length - 1; i >= 0; i--) {
+          const bt = this.bolts2d[i];
+          bt.age += sdt;
+          if (bt.age >= bt.life) { this.bolts2d.splice(i, 1); continue; }
+          const p = bt.age / bt.life;
+          v.set(bt.wx, bt.wy, bt.wz).project(this.game.camera);
+          const cx = (v.x * 0.5 + 0.5) * window.innerWidth;
+          const cy = (-v.y * 0.5 + 0.5) * window.innerHeight;
+          ctx.globalAlpha = (1 - p) * (Math.random() < 0.25 ? 0.5 : 1);
+          ctx.strokeStyle = bt.color;
+          ctx.lineWidth = bt.lw;
+          ctx.beginPath();
+          bt.segs.forEach((pt, idx) => {
+            const x = cx + pt.x, y = cy + pt.y;
+            if (idx === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+          });
+          ctx.stroke();
+        }
       }
       ctx.globalAlpha = 1;
       ctx.globalCompositeOperation = 'source-over';
@@ -603,7 +699,15 @@
         jiBing:      this._svgBadge('linear-gradient(135deg,#8c3412,#eb7228)', '#ffc07a', '#fff5e6', '<path d="M8 2l5 5H9.5v7h-3V7H3l5-5z"/>'),
         tianGang:    this._svgBadge('linear-gradient(135deg,#194d7d,#3c94d8)', '#9cd8ff', '#eef8ff', '<path d="M8 1.5l5.5 2.2v4.3c0 3.3-2.3 5.5-5.5 6.5-3.2-1-5.5-3.2-5.5-6.5V3.7L8 1.5z"/>'),
         xuanGuang:   this._svgBadge('linear-gradient(135deg,#663694,#c77dff)', '#ecd0ff', '#fdf5ff', '<polygon points="8,1 9.6,6.4 15,8 9.6,9.6 8,15 6.4,9.6 1,8 6.4,6.4"/>'),
-        qiangShen:   this._svgBadge('linear-gradient(135deg,#1e7346,#54db8c)', '#b0ffd0', '#f2fff7', '<path d="M8 2.5c1.5-1.5 4.5-1 5 1.5.5 2.5-2 5-5 8.5-3-3.5-5.5-6-5-8.5.5-2.5 3.5-3 5-1.5z"/>')
+        qiangShen:   this._svgBadge('linear-gradient(135deg,#1e7346,#54db8c)', '#b0ffd0', '#f2fff7', '<path d="M8 2.5c1.5-1.5 4.5-1 5 1.5.5 2.5-2 5-5 8.5-3-3.5-5.5-6-5-8.5.5-2.5 3.5-3 5-1.5z"/>'),
+        sanMeiHuo:   this._svgBadge('linear-gradient(135deg,#a31810,#ff5d1f)', '#ffd070', '#fff8e0', '<path d="M8 1c2.4 3.4 5 5.4 5 8.6a5 5 0 0 1-10 0c0-2 1-4 2.3-5.4-.1 1.6.7 2.6 1.5 2.6.5-1.8.7-3.8 1.2-5.8z"/>'),
+        fengHuoLun:  this._svgBadge('linear-gradient(135deg,#99220e,#f5821f)', '#ffe08a', '#fff9e6', '<circle cx="8" cy="8" r="5" fill="none" stroke="currentColor" stroke-width="2"/><path d="M8 1v3M8 12v3M1 8h3M12 8h3" stroke="currentColor" stroke-width="1.8"/>'),
+        bingPoJue:   this._svgBadge('linear-gradient(135deg,#12568a,#4ed4ff)', '#c4f5ff', '#f0fcff', '<path d="M8 1.5v13M2.4 4.7l11.2 6.6M13.6 4.7L2.4 11.3" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>'),
+        ganLuShu:    this._svgBadge('linear-gradient(135deg,#157054,#4ce0b0)', '#b5ffea', '#f0fffb', '<path d="M8 2c0 0-4.5 5-4.5 8.2a4.5 4.5 0 0 0 9 0C12.5 7 8 2 8 2z"/><path d="M6.5 9.5h3M8 8v3" stroke="#157054" stroke-width="1.5"/>'),
+        tianYanPo:   this._svgBadge('linear-gradient(135deg,#8a5a08,#ffd24a)', '#fff3ad', '#fffdf0', '<path d="M1.5 8s2.6-4 6.5-4 6.5 4 6.5 4-2.6 4-6.5 4-6.5-4-6.5-4z" fill="none" stroke="currentColor" stroke-width="1.7"/><circle cx="8" cy="8" r="2.2"/>'),
+        baGuaHuTi:   this._svgBadge('linear-gradient(135deg,#1b4f82,#4aa3e8)', '#b5e2ff', '#f2faff', '<polygon points="8,1.5 13,4.2 14.5,9.5 11,14 5,14 1.5,9.5 3,4.2" fill="none" stroke="currentColor" stroke-width="1.8"/><circle cx="8" cy="8" r="2.2"/>'),
+        jiuTianLei:  this._svgBadge('linear-gradient(135deg,#1c2e8a,#54b8ff)', '#c2ecff', '#f2fbff', '<polygon points="10,1 3,9 7.8,9 6,15 13,7 8.2,7"/>'),
+        fengShenGuang:this._svgBadge('linear-gradient(135deg,#7a4208,#f7c43e)', '#fff0a3', '#fffdf0', '<path d="M3 13L12.5 3.5M10 2.5l3.5 3.5" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/><circle cx="12" cy="4" r="1.8"/>')
       };
       return { iconHtml: map[id] || this._svgBadge('linear-gradient(135deg,#4f3b1e,#a37b3b)', '#ebd08a', '#fff8e2', '<circle cx="8" cy="8" r="4.5"/>') };
     },
@@ -823,6 +927,7 @@
             { label: '法术疗伤', value: 'magic', desc: '在野外施展提神术、解毒术或强神术为队友疗伤' },
             { label: '使用道具 / 秘宝', value: 'item', desc: '使用药草、参须、香草（支持选队友）或秘宝' },
             { label: '神行传送', value: 'tele', desc: '借助法术快速前往全部 259 张城镇与名山大川' },
+            { label: '封神妖魔图鉴', value: 'bestiary', desc: '查阅已遭遇/击败的妖魔与 Boss 档案、数值及收集进度' },
             { label: '立即遭遇妖魔（试玩测试）', value: 'battle', desc: '原地触发一场遭遇战，体验回合制战斗' },
             { label: '画面与音效设置', value: 'settings', desc: '调节画风、画质、泛光、景深、音乐与音效开关' },
             { label: '保存进度（多槽位）', value: 'save', desc: '支持 3 个手动存档位 + 1 个自动存档位' },
@@ -835,6 +940,7 @@
           if (v === 'magic') return this.openFieldMagicMenu(g);
           if (v === 'item') return this.openFieldItemMenu(g);
           if (v === 'tele') return this.openTeleportMenu(g);
+          if (v === 'bestiary') return this.openBestiaryMenu(g, 'all');
           if (v === 'battle') { setTimeout(() => g.triggerEncounter(true), 120); return; }
           if (v === 'settings') return this.openSettings(g);
           if (v === 'save') return this.openSaveSlotMenu(g, 'save');
@@ -916,6 +1022,7 @@
         if (skills.includes('tiShen')) castables.push({ caster: m, id: 'tiShen', name: '提神术', mpCost: 3, target: 'ally', desc: `${m.name} 施展：耗 3 MP，回复一名队友约 24~42 点气血` });
         if (skills.includes('jieDu')) castables.push({ caster: m, id: 'jieDu', name: '解毒术', mpCost: 3, target: 'ally', desc: `${m.name} 施展：耗 3 MP，解除一名队友的中毒状态` });
         if (skills.includes('qiangShen')) castables.push({ caster: m, id: 'qiangShen', name: '强神术', mpCost: 20, target: 'all', desc: `${m.name} 施展：耗 20 MP，为全队回复气血` });
+        if (skills.includes('ganLuShu')) castables.push({ caster: m, id: 'ganLuShu', name: '回春甘露', mpCost: 14, target: 'all', curePoison: true, desc: `${m.name} 施展：耗 14 MP，全队回血并解除中毒` });
       }
       const items = castables.length ? castables.map(c => Object.assign({
         label: `${c.caster.name} · ${c.name}`,
@@ -928,12 +1035,15 @@
         if (!c || c === 'back') return this.openFieldMenu(g);
         if (c.target === 'all') {
           c.caster.mp = Math.max(0, (c.caster.mp || 0) - c.mpCost);
-          const heal = Math.round(24 + (c.caster.lv || 10) * 3.4);
-          for (const m of party) if (m.hp > 0) m.hp = Math.min(m.maxHp, m.hp + heal);
+          const heal = Math.round((c.id === 'ganLuShu' ? 20 : 24) + (c.caster.lv || 10) * (c.id === 'ganLuShu' ? 2.6 : 3.4));
+          for (const m of party) if (m.hp > 0) {
+            m.hp = Math.min(m.maxHp, m.hp + heal);
+            if (c.curePoison) { m.poison = 0; m.poisoned = false; }
+          }
           FS.Audio.sfx('heal');
-          if (g.heroActor) FS.UI.popDamage(g.heroActor.group.position.clone().add(new THREE.Vector3(0, 0.8, 0)), `全队+${heal}`, 'heal');
+          if (g.heroActor) FS.UI.popDamage(g.heroActor.group.position.clone().add(new THREE.Vector3(0, 0.8, 0)), `全队+${heal}${c.curePoison ? ' 解毒' : ''}`, 'heal');
           g.updateHUD(); g.saveNow();
-          this.toast(`${c.caster.name}施展强神术：全队气血 +${heal}！`);
+          this.toast(`${c.caster.name}施展${c.name}：全队气血 +${heal}${c.curePoison ? '并解除中毒' : ''}！`);
           return this.openFieldMagicMenu(g);
         }
         const tItems = party.map(m => ({
@@ -1115,6 +1225,74 @@
       });
     },
 
+    openBestiaryMenu(g, filter) {
+      filter = filter || 'all';
+      const book = (g.bestiary && typeof g.bestiary === 'object') ? g.bestiary : {};
+      const entries = Object.values(book);
+      const totalDb = Object.keys(D.monsters || {}).length || 174;
+      const seenCount = entries.length;
+      const defeatedCount = entries.filter(r => (r.defeated || 0) > 0).length;
+      const bossCount = entries.filter(r => r.isBoss).length;
+
+      const items = [
+        {
+          label: `切换筛选：${filter === 'all' ? '已收录全部' : filter === 'boss' ? '仅妖王 Boss' : '未收录图鉴一览'}`,
+          right: `已遇 ${seenCount}/${totalDb} · 击破 ${defeatedCount}`,
+          value: '__toggle__',
+          desc: `当前收录 ${seenCount} 种妖魔（含 ${bossCount} 位 Boss），点击切换筛选视图`
+        }
+      ];
+
+      if (filter === 'missing') {
+        const seenIds = new Set(entries.map(r => r.monsterId ? String(r.monsterId) : ''));
+        const missing = Object.entries(D.monsters || {}).filter(([id]) => !seenIds.has(String(id))).slice(0, 60);
+        if (!missing.length) {
+          items.push({ label: '恭喜！全部原版妖魔均已收录完毕！', disabled: true });
+        } else {
+          missing.forEach(([id, md]) => {
+            items.push({
+              label: `??? · #${id} ${md.name}`,
+              sub: `HP ${md.hp} · 攻 ${md.atk} · 防 ${md.def}`,
+              right: '未遭遇',
+              disabled: true,
+              desc: `原版妖魔档案（尚未遭遇）：击败可获经验 ${md.exp}、银两 ${md.money} 两`
+            });
+          });
+        }
+      } else {
+        const list = entries
+          .filter(r => filter !== 'boss' || r.isBoss)
+          .sort((a, b) => (b.isBoss ? 1 : 0) - (a.isBoss ? 1 : 0) || (b.hp || 0) - (a.hp || 0));
+        if (!list.length) {
+          items.push({ label: filter === 'boss' ? '（尚未遭遇任何妖王 Boss）' : '（图鉴暂空：进入战斗即可自动收录遭遇的妖魔）', disabled: true });
+        } else {
+          list.forEach(r => {
+            const iconUrl = r.res ? ('assets/monster/' + r.res + '.png') : null;
+            items.push(Object.assign({
+              label: (r.isBoss ? '♛ ' : '') + r.name,
+              sub: `HP ${r.hp} · 攻 ${r.atk} · 防 ${r.def} · 经验 ${r.exp} · 银两 ${r.money}`,
+              right: `遇 ${r.seen || 0} / 破 ${r.defeated || 0}`,
+              value: r,
+              desc: `${r.isBoss ? '【妖王 Boss】' : '【妖魔】'}${r.name} ｜ 基础气血 ${r.hp}、攻击 ${r.atk}、防御 ${r.def} ｜ 累计遭遇 ${r.seen || 0} 次，击破 ${r.defeated || 0} 次`
+            }, iconUrl ? { iconUrl } : {}));
+          });
+        }
+      }
+      items.push({ label: '返回', value: 'back' });
+      return this.openMenu({
+        title: '封神妖魔图鉴',
+        foot: `总收录 ${seenCount}/${totalDb}（击破 ${defeatedCount} · Boss ${bossCount}）`,
+        items
+      }).then(v => {
+        if (v === '__toggle__') {
+          const next = filter === 'all' ? 'boss' : (filter === 'boss' ? 'missing' : 'all');
+          return this.openBestiaryMenu(g, next);
+        }
+        if (v && v !== 'back') return this.openBestiaryMenu(g, filter);
+        return this.openFieldMenu(g);
+      });
+    },
+
     openSettings(g) {
       const post = g.post.params;
       const curStyle = (FS.STYLE_PRESETS[FS.stylePresetId] || FS.STYLE_PRESETS.octopath).label;
@@ -1126,6 +1304,7 @@
         title: '画面与音效设置',
         items: [
           { label: `画风预设：${curStyle}`, value: 'style', desc: '一键切换光照、调色、泛光、景深与氛围光柱的整体美术风格' },
+          { label: `战斗难度：${(FS.getDifficulty && FS.getDifficulty().label) || '经典原味'}`, value: 'difficulty', desc: (FS.getDifficulty && FS.getDifficulty().desc) || '调整敌方属性与经验银两倍率（随时可切）' },
           { label: `画质档位：${fmtQ}`, value: 'quality' },
           { label: `泛光 Bloom：${bloomLv}`, value: 'bloom' },
           { label: `景深模糊 DOF：${dofLv}`, value: 'dof' },
@@ -1147,7 +1326,25 @@
             return this.openSettings(g);
           });
         }
-        if (v === 'quality') g.cycleQuality();
+        if (v === 'difficulty') {
+          const curId = FS.getDifficultyId ? FS.getDifficultyId() : 'normal';
+          const keys = Object.keys(FS.DIFFICULTY_PRESETS || {});
+          return this.openMenu({
+            title: '选择战斗难度',
+            foot: '难度设置立即生效并自动保存，随时可切换',
+            items: keys.map(k => {
+              const d = FS.DIFFICULTY_PRESETS[k];
+              return { label: d.label + (curId === k ? '（当前）' : ''), value: k, desc: d.desc };
+            })
+          }).then(dk => {
+            if (dk && FS.setDifficulty) {
+              const d = FS.setDifficulty(dk);
+              this.toast(`战斗难度已切换为「${d.label}」`);
+            }
+            return this.openSettings(g);
+          });
+        }
+                if (v === 'quality') g.cycleQuality();
         else if (v === 'bloom') {
           post.bloomStrength = post.bloomStrength < 0.05 ? 0.35 : post.bloomStrength < 0.45 ? 0.62 : post.bloomStrength < 0.8 ? 1.0 : 0;
           FS.userBloomStrength = post.bloomStrength;
