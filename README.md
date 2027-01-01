@@ -9,6 +9,12 @@
 
 基于 GitHub 开源项目 [v5100v5100/FengShenBang](https://github.com/v5100v5100/FengShenBang) 中的原版美术素材、TMX 地图与 SQLite 游戏数据库（`MainData`），用 Three.js 重制的 HD-2D（《八方旅人》风格）网页试玩版。**零外部链接、零 CDN**，所有贴图、音乐与渲染库全部内置在本地文件夹中。
 
+## v20270101v41（v40 回归测试尾项清零 & 正式发布打磨）
+- **零 404 资产与数据清理**：地图 160「万沙镇医馆姜子牙」贴图由缺失的 `npc059` 映射至 `npc004`，`standee_char.js` 增加未知角色键兜底保护（实现全图 0 次角色贴图 404）；清理 `data_core.js` 残留 `mobj['0']`。
+- **门洞方向防误触**：`game.js` 对阻挡态门洞传送点增加朝向点积校验（`dot > 0.35`），避免平行路过九龙镇/西岐门洞时误触发。
+- **战斗与装备闭环**：修复 `battle.js` 战败 `defeat()` 先存档后回血的瞬间 0-HP 窗口；`raoHun` 击杀敌人立即隐藏；`ui.js` 野外疗伤菜单改为动态读取 `SKILL_LIBRARY` 蓝耗（同步强神术 18 MP）；装备数量校验覆盖 `partyReserve` 替补席；HUD 兵器名优先展示 `weaponLabel`；消耗品回血浮字定位至实际目标角色。
+- **终局数值与引擎微调**：`huoJianQiang` 调至 12 MP、`huanZhuoJi` 加强基础与成长伤害、第三章终局三大 Boss（稚鸡精/妲己/纣王）血量适度提升；移除 `actors.js` 冗余 `createCharActor`，`postfx.js` 停止每帧重复设置 `uResolution` 并传入真实 `dt`。
+
 ## 最新接力升级（v20270101v39 · 彻底修复架空桥竖立凸起与世界地图 3D 微缩城镇地标）
 
 - **彻底根治桥梁竖立成方块（`js/actors.js` + `js/game.js`）**：定位到 `D.mobj` 中全游戏 36+ 处架空桥（`type === 2`，如 `object_100.png`、`object_035.png` 等）被误交给 `FS.createProp3D` 竖直拉伸成了 1.29m 立柜方块；新增 `FS.createFlatTileProp` 水平平铺渲染桥梁、码头、瀑布与荷叶，并过滤 `object_003.png` 透明占位触发格。

@@ -14,8 +14,8 @@
     jieDu: { id: 'jieDu', name: '解毒术', cost: 0, mpCost: 3, target: 'ally', kind: 'jieDu', fx: 'heal', desc: '小龙女法术：耗3 MP，解除我方单体中毒状态' },
     raoHun: { id: 'raoHun', name: '扰魂术', cost: 0, mpCost: 10, target: 'enemy', kind: 'raoHun', fx: 'water', desc: '小龙女法术：耗10 MP，对敌方单体造成法术伤害（可穿透物理水幕）' },
     // 第二章通用招式库（v40 平衡校准：对齐蓝耗与高阶法术收益）
-    huoJianQiang: { id: 'huoJianQiang', name: '火尖枪·莲华破', generic: true, kind: 'physSingle', mult: 2.6, cost: 0, mpCost: 8, target: 'enemy', fx: 'fire', desc: '莲花化身绝技：耗8 MP，火尖枪烈火爆击单体（2.6倍物理伤害，受邪阵减伤）' },
-    huanZhuoJi: { id: 'huanZhuoJi', name: '幻啄鸡', generic: true, kind: 'magicSingle', base: 24, perLv: 2.4, atkScale: 0.72, cost: 0, mpCost: 7, target: 'enemy', color: '#ffe28a', fx: 'holy', desc: '杨戬法术：耗7 MP，幻化神禽啄击敌单体' },
+    huoJianQiang: { id: 'huoJianQiang', name: '火尖枪·莲华破', generic: true, kind: 'physSingle', mult: 2.6, cost: 0, mpCost: 12, target: 'enemy', fx: 'fire', desc: '莲花化身绝技：耗12 MP，火尖枪烈火爆击单体（2.6倍物理伤害，受邪阵减伤）' },
+    huanZhuoJi: { id: 'huanZhuoJi', name: '幻啄鸡', generic: true, kind: 'magicSingle', base: 32, perLv: 2.8, atkScale: 0.90, cost: 0, mpCost: 7, target: 'enemy', color: '#ffe28a', fx: 'holy', desc: '杨戬法术：耗7 MP，幻化神禽啄击敌单体' },
     huanDuGong: { id: 'huanDuGong', name: '幻毒蚣', generic: true, kind: 'magicSingle', base: 38, perLv: 3.2, atkScale: 0.90, poisonChance: 0.65, poisonRounds: 3, cost: 0, mpCost: 10, target: 'enemy', color: '#a8ff7a', fx: 'poison', desc: '杨戬法术：耗10 MP，幻毒蚣噬敌（强力法术伤害，65%概率使敌中毒3回合）' },
     huanLeiGong: { id: 'huanLeiGong', name: '幻雷公', generic: true, kind: 'magicAll', base: 38, perLv: 3.2, atkScale: 0.95, cost: 0, mpCost: 16, target: 'allEnemies', color: '#8fd8ff', fx: 'thunder', desc: '杨戬法术：耗16 MP，雷公震击敌方全体' },
     hunShui: { id: 'hunShui', name: '昏睡术', generic: true, kind: 'sleepEnemy', rounds: 2, cost: 0, mpCost: 4, target: 'enemy', fx: 'sleep', desc: '姜子牙法术：耗4 MP，使敌昏睡2回合无法行动（对妖王Boss无效且不耗蓝）' },
@@ -966,7 +966,8 @@
         const sc = this._shieldScaleFor(e, true);
         const dmg = sc.scale < 1 ? Math.max(1, Math.round(raw * sc.scale)) : Math.max(6, raw);
         e.hp = Math.max(0, e.hp - dmg);
-        if (e.actor) e.actor.flashT = 0.12;
+        if (e.hp <= 0 && e.actor) e.actor.group.visible = false;
+        else if (e.actor) e.actor.flashT = 0.12;
         e.knock = 0.42;
         infoEl.textContent = `${u.m.name}施放【扰魂术】，${e.md.name}受 ${dmg} 点法术伤害！` + (sc.scale < 1 ? '（邪阵压制，需先用秘宝破阵）' : '');
         FS.UI.popDamage(new THREE.Vector3(e.x, 1.5, e.z), String(dmg), 'magic');
@@ -1272,9 +1273,9 @@
       await this._sleep(1400);
       const bc = this.bossConfig;
       const lr = (bc && bc.loseRespawn) || null;
-      this.finish(false, false);
       if (g.party) for (const m of g.party) { m.hp = m.maxHp; m.mp = m.maxMp; m.qi = 6; m.poison = 0; m.poisoned = false; }
       g.player.money = Number.isFinite(g.player.money) ? Math.max(0, Math.floor(g.player.money * 0.85)) : 0;
+      this.finish(false, false);
       g.updateHUD();
       await g.teleportToMap(lr ? lr.map : 1, lr ? lr.tx : 18, lr ? lr.ty : 23, 6, true);
       g.saveNow();

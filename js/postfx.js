@@ -158,10 +158,9 @@
       this.bloomPass.enabled = q !== 'low';
     }
 
-    render(scene, camera, t) {
+    render(scene, camera, t, dt) {
       this.ensurePasses(scene, camera);
       const p = this.params;
-      const pr = this.renderer.getPixelRatio();
       this.bloomPass.threshold = p.bloomThreshold !== undefined ? p.bloomThreshold : 0.80;
       this.bloomPass.strength = p.bloomStrength !== undefined ? p.bloomStrength : 0.45;
       this.bloomPass.radius = p.bloomRadius !== undefined ? p.bloomRadius : 0.35;
@@ -174,8 +173,7 @@
       if (p.highTint) this.tiltPass.uniforms.uHighTint.value.set(p.highTint[0], p.highTint[1], p.highTint[2]);
       this.tiltPass.uniforms.uFlash.value = p.flash || 0;
       if (p.flashColor) this.tiltPass.uniforms.uFlashColor.value.copy(p.flashColor);
-      this.tiltPass.uniforms.uResolution.value.set(window.innerWidth * pr, window.innerHeight * pr);
-      this.composer.render(0.016);
+      this.composer.render(dt > 0 && dt < 0.25 ? dt : 0.016);
     }
   };
 })();

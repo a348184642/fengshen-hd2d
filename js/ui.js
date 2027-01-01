@@ -1006,7 +1006,8 @@
         if (it && it.id) {
           const isW = it.type === 2;
           const ownCnt = g.inv[String(it.id)] || 0;
-          const otherWearers = (g.party || []).filter(m => m.id !== p.id && (isW ? m.weapon === it.id : m.armor === it.id));
+          const allRoster = (g.party || []).concat(g.partyReserve || []);
+          const otherWearers = allRoster.filter(m => m && m.id !== p.id && (isW ? m.weapon === it.id : m.armor === it.id));
           let swappedFrom = null;
           if (otherWearers.length >= ownCnt && otherWearers.length > 0) {
             swappedFrom = otherWearers[0];
@@ -1026,12 +1027,14 @@
     openFieldMagicMenu(g) {
       const party = g.party || [g.player];
       const castables = [];
+      const skLib = FS.SKILL_LIBRARY || {};
+      const mpOf = (id, fb) => (skLib[id] && typeof skLib[id].mpCost === 'number') ? skLib[id].mpCost : fb;
       for (const m of party) {
         const skills = m.skills || [];
-        if (skills.includes('tiShen')) castables.push({ caster: m, id: 'tiShen', name: '提神术', mpCost: 6, target: 'ally', desc: `${m.name} 施展：耗 6 MP，回复一名队友气血` });
-        if (skills.includes('jieDu')) castables.push({ caster: m, id: 'jieDu', name: '解毒术', mpCost: 3, target: 'ally', desc: `${m.name} 施展：耗 3 MP，解除一名队友的中毒状态` });
-        if (skills.includes('qiangShen')) castables.push({ caster: m, id: 'qiangShen', name: '强神术', mpCost: 20, target: 'all', desc: `${m.name} 施展：耗 20 MP，为全队回复气血` });
-        if (skills.includes('ganLuShu')) castables.push({ caster: m, id: 'ganLuShu', name: '回春甘露', mpCost: 14, target: 'all', curePoison: true, desc: `${m.name} 施展：耗 14 MP，全队回血并解除中毒` });
+        if (skills.includes('tiShen')) { const c = mpOf('tiShen', 6); castables.push({ caster: m, id: 'tiShen', name: '提神术', mpCost: c, target: 'ally', desc: `${m.name} 施展：耗 ${c} MP，回复一名队友气血` }); }
+        if (skills.includes('jieDu')) { const c = mpOf('jieDu', 3); castables.push({ caster: m, id: 'jieDu', name: '解毒术', mpCost: c, target: 'ally', desc: `${m.name} 施展：耗 ${c} MP，解除一名队友的中毒状态` }); }
+        if (skills.includes('qiangShen')) { const c = mpOf('qiangShen', 18); castables.push({ caster: m, id: 'qiangShen', name: '强神术', mpCost: c, target: 'all', desc: `${m.name} 施展：耗 ${c} MP，为全队回复气血` }); }
+        if (skills.includes('ganLuShu')) { const c = mpOf('ganLuShu', 14); castables.push({ caster: m, id: 'ganLuShu', name: '回春甘露', mpCost: c, target: 'all', curePoison: true, desc: `${m.name} 施展：耗 ${c} MP，全队回血并解除中毒` }); }
       }
       const items = castables.length ? castables.map(c => Object.assign({
         label: `${c.caster.name} · ${c.name}`,
@@ -1505,7 +1508,14 @@
     let used = false;
     const mHp = desc.match(/恢复\s*hp\s*加\s*(\d+)/i) || desc.match(/恢复\s*hp\s*(\d+)/i);
     const mMp = desc.match(/恢复\s*mp\s*(\d+)/i);
-    const actorPos = p === g.player && g.heroActor ? g.heroActor.group.position : (g.heroActor ? g.heroActor.group.position : new THREE.Vector3());
+    let actorPos = g.heroActor ? g.heroActor.group.position : new THREE.Vector3();
+    if (!fieldUse && g.battle && g.battle.active && g.battle.allies) {
+      const bu = g.battle.allies.find(u => u && u.m === p);
+      if (bu && bu.actor && bu.actor.group) actorPos = bu.actor.group.position;
+    } else if (fieldUse && p !== g.player && g.partyFollowers) {
+      const fl = g.partyFollowers.find(f => f && f.member === p && f.actor && f.actor.group);
+      if (fl) actorPos = fl.actor.group.position;
+    }
 
     if (it.id === 143 || (p.hp <= 0 && it.id === 143)) {
       p.hp = p.maxHp; p.mp = p.maxMp; p.qi = 10; used = true;

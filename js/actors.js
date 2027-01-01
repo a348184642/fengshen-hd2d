@@ -123,34 +123,7 @@
     if (key !== cur) actor.setDir(key);
   };
 
-  // 角色四方向动画立牌
-  FS.createCharActor = async function (base, worldHeight) {
-    const frames = await FS.Assets.roleFrames(base);
-    const actor = new FS.Standee(frames.down[0], worldHeight || 1.42);
-    actor.frames = frames;
-    actor.dirKey = 'down';
-    actor.userData.worldYaw = 0;
-    actor.setDir = function (dOrKey) {
-      const k = typeof dOrKey === 'number' ? (FS.DIR_KEY[dOrKey] || 'down') : dOrKey;
-      this.dirKey = k;
-      this.setInfo(this.frames[k][0]);
-    };
-    actor.animate = function (dt, moving) {
-      if (moving) {
-        this.animT += dt;
-        const idx = Math.floor(this.animT * 7.5) % 2;
-        this.setInfo(this.frames[this.dirKey][idx]);
-        this.mesh.position.y = Math.abs(Math.sin(this.animT * 15)) * 0.05;
-        this.mesh.rotation.z = Math.sin(this.animT * 15) * 0.03;
-      } else {
-        this.animT = 0;
-        this.setInfo(this.frames[this.dirKey][0]);
-        this.mesh.position.y = Math.sin(performance.now() * 0.0025 + this.bobPhase) * 0.008;
-        this.mesh.rotation.z = 0;
-      }
-    };
-    return actor;
-  };
+  // FS.createCharActor 由 standee_char.js 提供圆柱朝向纸片实现（v41 移除此处冗余定义）
 
   // 3D 宝箱
   FS.createChest = function (opened) {

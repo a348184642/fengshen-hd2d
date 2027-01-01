@@ -162,7 +162,7 @@
 
   regBoss('ch3_zhiji', {
     name: '稚鸡精', sourceMonsterId: 158, bannerText: '稚 鸡 精',
-    enemies: [{ monsterId: 158, name: '稚鸡精', hp: 1400, atk: 74, def: 36, exp: 680, money: 580, poisonOnHitChance: 0.28, isMainBoss: true }],
+    enemies: [{ monsterId: 158, name: '稚鸡精', hp: 1850, atk: 74, def: 36, exp: 680, money: 580, poisonOnHitChance: 0.28, isMainBoss: true }],
     exp: 520, money: 450,
     shield: makeShield(ITEM.KUNYAO, '捆妖绳', {
       damageScale: 0.08, tagLabel: '狐妖护光', scaleLabel: '妖光减伤', breakBannerText: '捆 妖 破 邪',
@@ -194,7 +194,7 @@
 
   regBoss('ch3_daji', {
     name: '妲己（九尾狐妖）', sourceMonsterId: 161, bannerText: '狐 妖 妲 己',
-    enemies: [{ monsterId: 161, name: '妲己', hp: 2250, atk: 88, def: 44, exp: 1100, money: 1000, poisonOnHitChance: 0.30, isMainBoss: true }],
+    enemies: [{ monsterId: 161, name: '妲己', hp: 2950, atk: 88, def: 44, exp: 1100, money: 1000, poisonOnHitChance: 0.30, isMainBoss: true }],
     exp: 900, money: 900,
     shield: makeShield(ITEM.XUEHULU, '血葫芦', {
       damageScale: 0.07, tagLabel: '九尾狐火', scaleLabel: '狐火减伤', breakBannerText: '血 葫 收 妖',
@@ -213,7 +213,7 @@
 
   regBoss('ch3_zhouwang', {
     name: '纣王（暴君）', sourceMonsterId: 171, bannerText: '暴 君 纣 王',
-    enemies: [{ monsterId: 171, name: '纣王', hp: 3400, atk: 104, def: 52, exp: 1800, money: 2000, poisonOnHitChance: 0.25, isMainBoss: true }],
+    enemies: [{ monsterId: 171, name: '纣王', hp: 4600, atk: 104, def: 52, exp: 1800, money: 2000, poisonOnHitChance: 0.25, isMainBoss: true }],
     exp: 1500, money: 1800,
     shield: makeShield(ITEM.JIULONGZHAO, '九龙罩', {
       damageScale: 0.08, tagLabel: '真龙气运', scaleLabel: '龙气护体', breakBannerText: '九 龙 神 火',

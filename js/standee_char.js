@@ -130,13 +130,18 @@
     // v40: 查表仅请求磁盘真实存在的角色方向帧（杜绝 116 张缺失帧 404），缺帧优先复用同角色已有帧
     const dirs = ['down', 'up', 'left', 'right'];
     const frames = { up: [], down: [], left: [], right: [] };
-    const entry = FS.ROLE_MANIFEST && FS.ROLE_MANIFEST[base];
+    let safeBase = base;
+    let entry = FS.ROLE_MANIFEST && FS.ROLE_MANIFEST[safeBase];
+    if (!entry && FS.ROLE_MANIFEST) {
+      safeBase = FS.ROLE_MANIFEST.npc004 ? 'npc004' : 'npc001';
+      entry = FS.ROLE_MANIFEST[safeBase];
+    }
     const hasFile = (d, f) => !!(entry && entry[d] && entry[d].indexOf(f) !== -1);
     const loaded = {};
     for (const d of dirs) {
       for (let f = 1; f <= 2; f++) {
         if (hasFile(d, f)) {
-          loaded[d + '_' + f] = await FS.PixelAtlas.getRoleFrameInfo(base, d, f);
+          loaded[d + '_' + f] = await FS.PixelAtlas.getRoleFrameInfo(safeBase, d, f);
         }
       }
     }
@@ -151,7 +156,7 @@
             if (loaded[ad + '_1']) { info = loaded[ad + '_1']; break; }
           }
         }
-        if (!info) info = anyLoaded || await FS.PixelAtlas.getRoleFrameInfo(base, d, f);
+        if (!info) info = anyLoaded || await FS.PixelAtlas.getRoleFrameInfo(safeBase, d, f);
         frames[d][f - 1] = info;
       }
     }

@@ -649,7 +649,7 @@
       if (qBar) qBar.style.width = FS.clamp(qi * 10, 0, 100) + '%';
       if (this.ui) this.ui.drawPortrait && this.ui.drawPortrait();
       if (window.FS.Quest && FS.Quest.updateObjectiveLine) FS.Quest.updateObjectiveLine(this);
-      const wn = p.weapon ? (D.items[String(p.weapon)] || {}).name : '无';
+      const wn = p.weaponLabel || (p.weapon ? (D.items[String(p.weapon)] || {}).name : '无');
       const an = p.armor ? (D.items[String(p.armor)] || {}).name : '无';
       $('hud-equip').textContent = `兵器：${wn}　防具：${an}`;
       if (this.ui && this.ui.renderPartyStatus) this.ui.renderPartyStatus(this);
@@ -964,7 +964,7 @@
 
       const busy = this.ui.isBlocking() || this.state !== 'field';
       const [ax, ay] = busy ? [0, 0] : FS.Input.getAxis();
-      let moved = false;
+      let moved = false, moveVx = 0, moveVz = 0;
       if (!busy) {
         if (ax || ay) {
           const yaw = this.camYaw;
@@ -973,6 +973,7 @@
           let vx = rx * ax + fx * (-ay), vz = rz * ax + fz * (-ay);
           const len = Math.hypot(vx, vz) || 1;
           vx /= len; vz /= len;
+          moveVx = vx; moveVz = vz;
           const speed = 4.9;
           const pos = h.group.position;
           const nx = pos.x + vx * speed * dt;
@@ -1005,15 +1006,25 @@
       if (!busy) this.updateInteractTip();
       else $('interact-tip').classList.add('hidden');
 
-      // 传送点检测（必须玩家主动推方向移动时才触发；站着不动绝不自动传送）
+      // 传送点检测（必须玩家主动推方向移动时才触发；站着不动绝不自动传送；墙体门洞要求朝门推方向，防平行路过误触）
       if (!busy && (ax || ay) && this.warpCooldown <= 0) {
         const px = h.group.position.x, pz = h.group.position.z;
         for (const wr of this.warps) {
           const srcBlocked = this.world && !FS.World.isWalkable(this.world, wr.x, wr.z, 0.05);
-          const rad = (wr.w.type === 2 || srcBlocked) ? 0.88 : 0.55;
-          if (Math.hypot(px - wr.x, pz - wr.z) < rad) {
-            this.triggerWarp(wr.w);
-            break;
+          const dx = wr.x - px, dz = wr.z - pz;
+          const dist = Math.hypot(dx, dz);
+          if (srcBlocked) {
+            const dot = dist > 1e-4 ? (dx * moveVx + dz * moveVz) / dist : 1;
+            if (dist < 0.85 && (dist < 0.35 || dot > 0.35)) {
+              this.triggerWarp(wr.w);
+              break;
+            }
+          } else {
+            const rad = wr.w.type === 2 ? 0.82 : 0.55;
+            if (dist < rad) {
+              this.triggerWarp(wr.w);
+              break;
+            }
           }
         }
       }
@@ -1365,7 +1376,7 @@
       this.ui.updateFX(dt);
       if (FS.Quest) FS.Quest.update(this, dt);
 
-      this.post.render(this.scene, this.camera, t);
+      this.post.render(this.scene, this.camera, t, dt);
 
       // 小地图 10Hz
       this._mmT = (this._mmT || 0) + dt;
