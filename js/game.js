@@ -799,10 +799,16 @@
         this.warps.push({ w, marker, x: w.x + 0.5 + world.ox, z: w.y + 0.5 + world.oz });
       }
 
-      // 摆件物件：有弧形厚度的立体道具（createProp3D 由 actors.js 提供，不依赖 chibi3d.js）
+      // v39: 摆件物件分类渲染：架空桥/瀑布/荷叶水平平铺，透明占位跳过，仅真实立式摆件使用 3D 体素
       const mobjs = D.mobj[String(mid)] || [];
       await Promise.all(mobjs.slice(0, 40).map(m => {
-        const makeP = FS.createProp3D ? FS.createProp3D('assets/object/' + m.img) : Promise.resolve(null);
+        const note = m.note || '';
+        const isTransparentSlot = m.img === 'object_003.png' && (m.type === 1 || m.type === 8 || /透明|码头|开关|荷叶/.test(note));
+        if (isTransparentSlot) return Promise.resolve();
+        const isFlatGroundObj = (m.type === 2 || m.type === 3 || m.type === 8 || /桥|码头|瀑布|荷叶/.test(note));
+        const makeP = isFlatGroundObj
+          ? (FS.createFlatTileProp ? FS.createFlatTileProp('assets/object/' + m.img, m.type === 2 ? 0.035 : 0.02) : Promise.resolve(null))
+          : (FS.createProp3D ? FS.createProp3D('assets/object/' + m.img) : Promise.resolve(null));
         return makeP.then(st => {
           if (!st) return;
           st.group.position.set(m.x + 0.5 + world.ox, 0, m.y + 0.5 + world.oz);

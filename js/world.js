@@ -507,6 +507,49 @@
       for (const wp of ((GDw.warps && GDw.warps[String(md.id)]) || [])) {
         if (wp.x >= 0 && wp.y >= 0 && wp.x < w && wp.y < h) warpSet[wp.y * w + wp.x] = 1;
       }
+      // v39: 世界地图城镇/神庙/洞口 3D 微缩地标识别（合并同目的地相邻传送格，底面铺草地防止双重贴图）
+      const worldLandmarkCell = new Uint8Array(w * h);
+      const worldLandmarks = [];
+      if (isWorld) {
+        const wWarps = ((GDw.warps && GDw.warps[String(md.id)]) || []).filter(wp => {
+          const toM = GDw.maps && GDw.maps[String(wp.to)];
+          return toM && toM.type === 0 && wp.x >= 0 && wp.y >= 0 && wp.x < w && wp.y < h;
+        });
+        const used = new Uint8Array(wWarps.length);
+        for (let a = 0; a < wWarps.length; a++) {
+          if (used[a]) continue;
+          used[a] = 1;
+          const base = wWarps[a];
+          const toM = GDw.maps[String(base.to)];
+          const cluster = [base];
+          for (let b = a + 1; b < wWarps.length; b++) {
+            if (used[b] || wWarps[b].to !== base.to) continue;
+            if (cluster.some(c => Math.abs(c.x - wWarps[b].x) + Math.abs(c.y - wWarps[b].y) <= 2)) {
+              used[b] = 1;
+              cluster.push(wWarps[b]);
+            }
+          }
+          let sx = 0, sy = 0, minX = 1e9, maxX = -1, minY = 1e9, maxY = -1;
+          for (const c of cluster) {
+            worldLandmarkCell[c.y * w + c.x] = 1;
+            sx += c.x; sy += c.y;
+            if (c.x < minX) minX = c.x; if (c.x > maxX) maxX = c.x;
+            if (c.y < minY) minY = c.y; if (c.y > maxY) maxY = c.y;
+          }
+          const label = (toM.name || '') + ' ' + (toM.desc || '');
+          const kind = /洞|坟|墓|穴|地狱|迷宫/.test(label) ? 'cave'
+            : (/山|庙|观|寺|塔|坛/.test(label) ? 'shrine' : 'town');
+          worldLandmarks.push({
+            cx: sx / cluster.length + 0.5 + ox,
+            cz: sy / cluster.length + 0.5 + oz,
+            spanX: Math.max(1, maxX - minX + 1),
+            spanZ: Math.max(1, maxY - minY + 1),
+            kind,
+            name: toM.name || ''
+          });
+        }
+      }
+
       const extH = new Float32Array(w * h);
       if (!indoorRoomMode) {
         for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
@@ -571,7 +614,7 @@
                 if (!walk[yy * w + xx] && !wetArr[yy * w + xx]) darkN += 0.25;
               }
               const ao = Math.max(0.72, 1 - darkN * 0.04);
-              mb.top(x0, z0, x1, z1, 0, info.top, ao, 0);
+              mb.top(x0, z0, x1, z1, 0, (isWorld && worldLandmarkCell[i] && fallbackInfo) ? fallbackInfo.top : info.top, ao, 0);
               // 岸边到水面的矮侧沿
               for (const [dx, dy, d] of [[1, 0, 0], [-1, 0, 1], [0, 1, 2], [0, -1, 3]]) {
                 const xx = x + dx, yy = y + dy;
@@ -729,6 +772,85 @@
           m.castShadow = true; m.receiveShadow = true;
           group.add(m); chunks.push(m);
         }
+      }
+
+
+      // v39: 生成世界地图 3D 微缩地标（城镇飞檐楼阁 / 仙山亭台 / 岩石洞窟）
+      if (isWorld && worldLandmarks.length) {
+        const lmGroup = new THREE.Group();
+        const lmDisposables = [];
+        const mkMat = (hex, rough, metal, em) => {
+          const m = new THREE.MeshStandardMaterial({ color: hex, roughness: rough != null ? rough : 0.78, metalness: metal || 0, emissive: em || 0x000000 });
+          lmDisposables.push(m);
+          return m;
+        };
+        const mStone = mkMat(0x8a8275, 0.88);
+        const mWall  = mkMat(0xe5d6b8, 0.82);
+        const mRed   = mkMat(0x9e2b20, 0.72);
+        const mRoofR = mkMat(0xb83624, 0.65);
+        const mRoofT = mkMat(0x286b68, 0.65);
+        const mGold  = mkMat(0xdca93c, 0.42, 0.45, 0x261804);
+        const mDoor  = mkMat(0x221610, 0.92);
+        const mRock  = mkMat(0x6e4736, 0.90);
+        const mCave  = mkMat(0x160e0c, 0.95);
+
+        const addBox = (parent, bw, bh, bd, mat, px, py, pz) => {
+          const g = new THREE.BoxGeometry(bw, bh, bd);
+          lmDisposables.push(g);
+          const m = new THREE.Mesh(g, mat);
+          m.position.set(px, py, pz);
+          m.castShadow = true; m.receiveShadow = true;
+          parent.add(m);
+          return m;
+        };
+        const addCone = (parent, r, h, seg, mat, px, py, pz, ry) => {
+          const g = new THREE.ConeGeometry(r, h, seg);
+          lmDisposables.push(g);
+          const m = new THREE.Mesh(g, mat);
+          m.position.set(px, py, pz);
+          if (ry) m.rotation.y = ry;
+          m.castShadow = true; m.receiveShadow = true;
+          parent.add(m);
+          return m;
+        };
+
+        for (const lm of worldLandmarks) {
+          const node = new THREE.Group();
+          node.position.set(lm.cx, 0, lm.cz);
+          const sx = Math.min(1.65, 0.86 * lm.spanX);
+          const sz = Math.min(1.2, 0.84 * lm.spanZ);
+          if (lm.kind === 'cave') {
+            // 岩石山洞拱门
+            addBox(node, sx * 0.95, 0.12, sz * 0.85, mStone, 0, 0.06, 0);
+            addBox(node, sx * 0.86, 0.56, sz * 0.72, mRock, 0, 0.36, -0.04);
+            addCone(node, sx * 0.54, 0.38, 5, mRock, 0, 0.80, -0.04, 0.3);
+            addBox(node, sx * 0.42, 0.42, 0.12, mCave, 0, 0.27, sz * 0.33);
+          } else if (lm.kind === 'shrine') {
+            // 仙山神庙双层飞檐宝塔
+            addBox(node, sx * 0.94, 0.14, sz * 0.94, mStone, 0, 0.07, 0);
+            addBox(node, sx * 0.64, 0.40, sz * 0.64, mWall, 0, 0.34, 0);
+            addBox(node, sx * 0.22, 0.26, 0.08, mDoor, 0, 0.25, sz * 0.33);
+            addCone(node, sx * 0.64, 0.32, 4, mRoofT, 0, 0.68, 0, Math.PI / 4);
+            addBox(node, sx * 0.40, 0.24, sz * 0.40, mRed, 0, 0.90, 0);
+            addCone(node, sx * 0.46, 0.30, 4, mRoofT, 0, 1.14, 0, Math.PI / 4);
+            addBox(node, 0.10, 0.14, 0.10, mGold, 0, 1.32, 0);
+          } else {
+            // 微缩中国古城镇（石台 + 城墙 + 朱红飞檐大殿 + 金脊）
+            addBox(node, sx * 0.98, 0.12, sz * 0.96, mStone, 0, 0.06, 0);
+            addBox(node, sx * 0.84, 0.40, sz * 0.72, mWall, 0, 0.32, -0.02);
+            addBox(node, sx * 0.88, 0.10, sz * 0.76, mRed, 0, 0.54, -0.02);
+            addBox(node, sx * 0.24, 0.28, 0.10, mDoor, 0, 0.26, sz * 0.34);
+            // 城垛/红柱点缀
+            addBox(node, 0.12, 0.44, 0.12, mRed, -sx * 0.38, 0.34, sz * 0.32);
+            addBox(node, 0.12, 0.44, 0.12, mRed,  sx * 0.38, 0.34, sz * 0.32);
+            // 四坡飞檐朱红瓦顶 + 金色屋脊
+            addCone(node, Math.max(sx, sz) * 0.66, 0.44, 4, mRoofR, 0, 0.80, -0.02, Math.PI / 4);
+            addBox(node, sx * 0.32, 0.08, 0.08, mGold, 0, 1.03, -0.02);
+          }
+          lmGroup.add(node);
+        }
+        group.add(lmGroup);
+        extraDisposables.push(() => { for (const d of lmDisposables) d.dispose(); });
       }
 
       // 2D 圆柱朝向像素树（松树/柳树）InstancedMesh 合批，替代 3D 体素方块树

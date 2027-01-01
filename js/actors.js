@@ -259,6 +259,36 @@
     return null;
   }
 
+
+  // v39: 水平平铺地景道具（用于架空桥、码头、荷叶、瀑布等，绝不竖起成 3D 立柜方块）
+  FS.createFlatTileProp = async function (url, yOffset) {
+    const im = await loadPropImage([url]);
+    if (!im) return null;
+    const tex = new THREE.Texture(im);
+    tex.magFilter = THREE.NearestFilter;
+    tex.minFilter = THREE.NearestFilter;
+    tex.generateMipmaps = false;
+    tex.colorSpace = THREE.SRGBColorSpace;
+    tex.needsUpdate = true;
+    const geo = new THREE.PlaneGeometry(1.04, 1.04);
+    geo.rotateX(-Math.PI / 2);
+    const mat = new THREE.MeshStandardMaterial({
+      map: tex, transparent: true, alphaTest: 0.15, roughness: 0.85, metalness: 0.0,
+      polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1
+    });
+    const mesh = new THREE.Mesh(geo, mat);
+    mesh.position.y = yOffset != null ? yOffset : 0.035;
+    mesh.receiveShadow = true;
+    mesh.castShadow = false;
+    const group = new THREE.Group();
+    group.add(mesh);
+    return {
+      group, mesh,
+      faceCamera() {},
+      dispose() { geo.dispose(); mat.dispose(); tex.dispose(); }
+    };
+  };
+
   FS.createProp3D = async function (url) {
     const im = await loadPropImage([url, 'assets/role/npc001_down_01.png']);
     const iw = im ? im.width : 32, ih = im ? im.height : 32;
