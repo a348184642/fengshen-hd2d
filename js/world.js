@@ -425,10 +425,10 @@
       const ox = -w / 2, oz = -h / 2;
       const CH = 16, WALL_H = 1.32;
 
-      // ---- 室外房屋 3D 建模锚点识别：从进屋门传送格向上找屋顶行、横向扩出屋顶宽度 ----
+      // ---- 室外房屋 3D 建模锚点识别：仅在室外村镇（非室内、非世界地图）生效，防止世界地图把桥/山脉/洞口误拉成房屋 ----
       const inHouse = new Uint8Array(w * h);
       const houseList = [];
-      if (!indoorRoomMode) {
+      if (!indoorRoomMode && !isWorld) {
         const GD = window.GAMEDATA || FS.DATA;
         const warpsAll = (GD && GD.warps && GD.warps[String(md.id)]) || [];
         // 颜色无关的屋顶带格：非行走碰撞、低绿占比（非草地/树篱）、非水面——黄瓦灰瓦均适用
@@ -461,7 +461,7 @@
           const wallY = (wy === rEnd + 1 || wy === rEnd + 2) ? wy : (rEnd + 1);
           if (inHouse[wallY * w + wx]) continue;
           const hw = x1 - x0 + 1, hh = wallY - rStart + 1;
-          if (hw < 2 || hh < 2) continue;
+          if (hw < 2 || hw > 10 || hh < 2 || hh > 5 || wetArr[wallY * w + wx]) continue;
           houseList.push({ x0, x1, y0: rStart, y1: wallY, rEnd, wx, wy: wallY, h: 1.85 });
           for (let yy = rStart; yy <= wallY; yy++) for (let xx = x0; xx <= x1; xx++) inHouse[yy * w + xx] = 1;
         }
@@ -486,14 +486,45 @@
       }
       const isPlantCell = new Uint8Array(w * h);
       for (const p of plantSpots) { isPlantCell[p.i] = 1; treeSpots.push(p.spot); }
-      // 花圃立体小花苗（保留花坛土贴图，上面点缀 3D 绿叶与花苞）
-      if (!indoorRoomMode) {
+      // 花圃/农田立体小花苗（仅室外村镇，保留花坛土贴图，上面点缀 3D 绿叶与花苞；覆盖红土绿苗格）
+      const isFlowerCell = new Uint8Array(w * h);
+      if (!indoorRoomMode && !isWorld) {
         for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
           const i = y * w + x, info = cellInfo[i];
-          if (inHouse[i] || isPlantCell[i] || wetArr[i] || walk[i] || !info) continue;
-          if (info.greenRatio >= 0.09 && info.greenRatio <= 0.5 && info.base[0] > 105) {
-            treeSpots.push({ flower: true, x: x + ox + 0.32, z: y + oz + 0.35, palette: info.palette8, scale: 1 });
-            treeSpots.push({ flower: true, x: x + ox + 0.68, z: y + oz + 0.68, palette: info.palette8, scale: 0.9 });
+          if (inHouse[i] || isPlantCell[i] || wetArr[i] || !info) continue;
+          const isRedCrop = info.greenRatio >= 0.06 && info.greenRatio <= 0.52 && info.base[0] > 95 && info.base[0] > info.base[2] + 35;
+          if (isRedCrop) {
+            isFlowerCell[i] = 1;
+            treeSpots.push({ flower: true, x: x + ox + 0.30, z: y + oz + 0.34, palette: info.palette8, scale: 1.15 });
+            treeSpots.push({ flower: true, x: x + ox + 0.70, z: y + oz + 0.68, palette: info.palette8, scale: 1.05 });
+          }
+        }
+      }
+
+      // v38: 计算室外村镇围墙/栅栏与世界地图山脉的合理立体高度（桥/平地/传送格恒为 0，绝不误凸）
+      const GDw = window.GAMEDATA || FS.DATA || {};
+      const warpSet = new Uint8Array(w * h);
+      for (const wp of ((GDw.warps && GDw.warps[String(md.id)]) || [])) {
+        if (wp.x >= 0 && wp.y >= 0 && wp.x < w && wp.y < h) warpSet[wp.y * w + wp.x] = 1;
+      }
+      const extH = new Float32Array(w * h);
+      if (!indoorRoomMode) {
+        for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+          const i = y * w + x;
+          if (walk[i] || wetArr[i] || inHouse[i] || isPlantCell[i] || isFlowerCell[i] || warpSet[i]) continue;
+          if (isWorld) {
+            // 世界地图不可走山脉/岩壁：温和微缩山脊高度（边缘 0.38、内陆山脊 0.64），绝不拉成 1.85 豆腐块
+            let solidN = 0;
+            for (const [dx, dy] of [[1,0],[-1,0],[0,1],[0,-1]]) {
+              const xx = x + dx, yy = y + dy;
+              if (xx < 0 || yy < 0 || xx >= w || yy >= h) { solidN++; continue; }
+              const ni = yy * w + xx;
+              if (!walk[ni] && !wetArr[ni] && !isPlantCell[ni]) solidN++;
+            }
+            extH[i] = solidN >= 4 ? 0.64 : 0.38;
+          } else {
+            // 室外村镇围墙/栅栏/石壁/无门装饰屋：清晰低矮立体墙（0.56），告别平面贴纸感且不遮挡人物
+            extH[i] = 0.56;
           }
         }
       }
@@ -583,12 +614,36 @@
             }
             mb.top(ix0, iz0, ix1, iz1, thW, info.cap, 1, 0);
           } else if (!indoorRoomMode) {
-            // 室外非水陆地：原版顶视图平铺在 y=0（屋顶/篱笆/道路完整不碎裂），仅对邻水格画矮岸沿
-            mb.top(x0, z0, x1, z1, 0, info.top, 0.96, 0);
-            for (const [dx, dy, d] of [[1, 0, 0], [-1, 0, 1], [0, 1, 2], [0, -1, 3]]) {
-              const xx = x + dx, yy = y + dy;
-              if (xx >= 0 && yy >= 0 && xx < w && yy < h && wetArr[yy * w + xx]) {
+            // v38: 室外村镇围墙/栅栏与世界地图山脉使用温和倒角立体体块（extH[i]），花圃/传送格保持平整
+            const eh = extH[i] || 0;
+            if (eh > 0.05) {
+              const b = 0.05;
+              let ix0 = x0, ix1 = x1, iz0 = z0, iz1 = z1;
+              for (const [dx, dy, d] of [[1, 0, 0], [-1, 0, 1], [0, 1, 2], [0, -1, 3]]) {
+                const xx = x + dx, yy = y + dy;
+                let fromY = yBot;
+                if (xx >= 0 && yy >= 0 && xx < w && yy < h) {
+                  const ni = yy * w + xx;
+                  fromY = wetArr[ni] ? -0.22 : (inHouse[ni] ? 1.5 : (extH[ni] || 0));
+                }
+                if (fromY < eh - b * 1.2) {
+                  const yR = eh - b * 0.9;
+                  mb.side(x0, z0, x1, z1, fromY, yR, d, info.side, 0.66, 0.94);
+                  const rr = info.rim || info.side;
+                  if (d === 0) { ix1 = x1 - b; mb.quad([x1, yR, z1, 0.94], [x1, yR, z0, 0.94], [ix1, eh, z0, 1.04], [ix1, eh, z1, 1.04], [0.707, 0.707, 0], rr); }
+                  else if (d === 1) { ix0 = x0 + b; mb.quad([x0, yR, z0, 0.94], [x0, yR, z1, 0.94], [ix0, eh, z1, 1.04], [ix0, eh, z0, 1.04], [-0.707, 0.707, 0], rr); }
+                  else if (d === 2) { iz1 = z1 - b; mb.quad([x0, yR, z1, 0.94], [x1, yR, z1, 0.94], [ix1, eh, iz1, 1.04], [ix0, eh, iz1, 1.04], [0, 0.707, 0.707], rr); }
+                  else { iz0 = z0 + b; mb.quad([x1, yR, z0, 0.94], [x0, yR, z0, 0.94], [ix0, eh, iz0, 1.04], [ix1, eh, iz0, 1.04], [0, 0.707, -0.707], rr); }
+                }
+              }
+              mb.top(ix0, iz0, ix1, iz1, eh, info.top, 0.98, 0);
+            } else {
+              mb.top(x0, z0, x1, z1, 0, info.top, 0.96, 0);
+              for (const [dx, dy, d] of [[1, 0, 0], [-1, 0, 1], [0, 1, 2], [0, -1, 3]]) {
+                const xx = x + dx, yy = y + dy;
+                if (xx >= 0 && yy >= 0 && xx < w && yy < h && wetArr[yy * w + xx]) {
                   mb.side(x0, z0, x1, z1, -0.22, 0, d, info.side, 0.62, 0.95);
+                }
               }
             }
           } else {
@@ -711,75 +766,45 @@
       sun.castShadow = true;
       lightsGroup.add(sun); lightsGroup.add(sun.target);
 
-      // 3–5 盏暖橙色灯笼/火盆点光：优先放在传送点与屋檐/墙边通道旁，配 HDR 发光灯珠供 Bloom 拾取
+      // v38: 柔和不可见局部暖光源（彻底移除半空可见发光球与浮空木框；世界地图纯日光无乱飘橙光点）
       const pointLights = [];
-      const GDl = window.GAMEDATA || FS.DATA || {};
-      const warpListL = (GDl.warps && GDl.warps[String(md.id)]) || [];
-      const candSpots = [];
-      for (const wr of warpListL.slice(0, 2)) {
-        const wx = wr.x + 0.5 - w / 2, wz = wr.y + 0.5 - h / 2;
-        if (!candSpots.some(s => Math.hypot(s[0] - wx, s[1] - wz) < 6)) candSpots.push([wx, wz]);
-      }
-      // 四角象限内各找一个靠墙/靠屋檐的行走格放灯笼，形成自然檐灯分布
-      const quads = [[0.22, 0.22], [0.78, 0.22], [0.22, 0.78], [0.78, 0.78], [0.5, 0.5]];
-      for (const [qx, qy] of quads) {
-        const tx0 = Math.round(qx * w), ty0 = Math.round(qy * h);
-        let bestC = null, bestScore = 1e9;
-        for (let r = 0; r <= 12 && !bestC; r += 1) {
-          for (let dy = -r; dy <= r; dy++) for (let dx = -r; dx <= r; dx++) {
-            const xx = tx0 + dx, yy = ty0 + dy;
-            if (xx < 1 || yy < 1 || xx >= w - 1 || yy >= h - 1) continue;
-            const ii = yy * w + xx;
-            if (!walk[ii] || wetArr[ii]) continue;
-            let nearWall = 0;
-            for (const [dx2, dy2] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) if (!walk[(yy + dy2) * w + (xx + dx2)]) nearWall++;
-            if (!nearWall) continue;
-            const wx = xx + 0.5 - w / 2, wz = yy + 0.5 - h / 2;
-            if (candSpots.some(s => Math.hypot(s[0] - wx, s[1] - wz) < 5.5)) continue;
-            const sc = Math.hypot(dx, dy) + Math.random() * 0.5;
-            if (sc < bestScore) { bestScore = sc; bestC = [wx, wz]; }
-          }
-          if (candSpots.length >= 5) break;
-        }
-            if (bestC && candSpots.length < 5) candSpots.push(bestC);
-      }
-      // 将候选点吸附到相邻墙边，避免灯笼悬在房间中央
-      const wallPush = (wx, wz) => {
-        let bx = 0, bz = 0;
-        for (const [dx, dz] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
-          const tx = Math.floor(wx + dx + w / 2), ty = Math.floor(wz + dz + h / 2);
-          if (tx >= 0 && ty >= 0 && tx < w && ty < h && !walk[ty * w + tx]) { bx = dx; bz = dz; break; }
-        }
-        return [wx + bx * 0.34, wz + bz * 0.34];
-      };
-      const lanternSpots = candSpots.slice(0, 5).map(([wx, wz]) => wallPush(wx, wz));
-      for (const [wx, wz] of lanternSpots) {
-        const pl = new THREE.PointLight(0xff9a3c, 1.9, 11, 2);
-        pl.position.set(wx, 2.05, wz);
-        lightsGroup.add(pl); pointLights.push(pl);
-      }
       let lanternGeo = null, lanternMat = null, lanternIM = null, frameGeo = null, frameMat = null, frameIM = null;
-      if (lanternSpots.length) {
-        lanternGeo = new THREE.SphereGeometry(0.095, 10, 8);
-        lanternMat = new THREE.MeshBasicMaterial({ color: new THREE.Color().setRGB(2.2, 1.05, 0.25) });
-        lanternIM = new THREE.InstancedMesh(lanternGeo, lanternMat, lanternSpots.length);
-        frameGeo = new THREE.BoxGeometry(0.28, 0.05, 0.28);
-        frameMat = new THREE.MeshStandardMaterial({ color: 0x3a1f14, roughness: 0.8 });
-        frameIM = new THREE.InstancedMesh(frameGeo, frameMat, lanternSpots.length * 2);
-        const ld = new THREE.Object3D();
-        lanternSpots.forEach(([wx, wz], i) => {
-          ld.position.set(wx, 2.12, wz); ld.updateMatrix();
-          lanternIM.setMatrixAt(i, ld.matrix);
-          ld.position.set(wx, 2.33, wz); ld.updateMatrix();
-          frameIM.setMatrixAt(i * 2, ld.matrix);
-          ld.position.set(wx, 1.91, wz); ld.updateMatrix();
-          frameIM.setMatrixAt(i * 2 + 1, ld.matrix);
-        });
-        lanternIM.instanceMatrix.needsUpdate = true;
-        frameIM.instanceMatrix.needsUpdate = true;
-        group.add(lanternIM); group.add(frameIM);
+      if (!isWorld) {
+        const GDl = window.GAMEDATA || FS.DATA || {};
+        const warpListL = (GDl.warps && GDl.warps[String(md.id)]) || [];
+        const candSpots = [];
+        for (const wr of warpListL.slice(0, 2)) {
+          const wx = wr.x + 0.5 - w / 2, wz = wr.y + 0.5 - h / 2;
+          if (!candSpots.some(s => Math.hypot(s[0] - wx, s[1] - wz) < 6)) candSpots.push([wx, wz]);
+        }
+        const quads = [[0.24, 0.24], [0.76, 0.24], [0.24, 0.76], [0.76, 0.76]];
+        for (const [qx, qy] of quads) {
+          const tx0 = Math.round(qx * w), ty0 = Math.round(qy * h);
+          let bestC = null, bestScore = 1e9;
+          for (let r = 0; r <= 10 && !bestC; r += 1) {
+            for (let dy = -r; dy <= r; dy++) for (let dx = -r; dx <= r; dx++) {
+              const xx = tx0 + dx, yy = ty0 + dy;
+              if (xx < 1 || yy < 1 || xx >= w - 1 || yy >= h - 1) continue;
+              const ii = yy * w + xx;
+              if (!walk[ii] || wetArr[ii]) continue;
+              let nearWall = 0;
+              for (const [dx2, dy2] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) if (!walk[(yy + dy2) * w + (xx + dx2)]) nearWall++;
+              if (!nearWall) continue;
+              const wx = xx + 0.5 - w / 2, wz = yy + 0.5 - h / 2;
+              if (candSpots.some(s => Math.hypot(s[0] - wx, s[1] - wz) < 6)) continue;
+              const sc = Math.hypot(dx, dy);
+              if (sc < bestScore) { bestScore = sc; bestC = [wx, wz]; }
+            }
+          }
+          if (bestC && candSpots.length < 4) candSpots.push(bestC);
+        }
+        for (const [wx, wz] of candSpots.slice(0, 4)) {
+          const pl = new THREE.PointLight(0xffa64d, isIndoor ? 1.35 : 0.95, 10, 2);
+          pl.position.set(wx, 2.35, wz);
+          lightsGroup.add(pl); pointLights.push(pl);
+        }
       }
-      let plBase = 1.9;
+      let plBase = isIndoor ? 1.35 : 0.95;
 
       scene.fog = new THREE.FogExp2(0x17121e, 0.02);
       scene.background = new THREE.Color(0x0b0d14);
