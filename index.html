@@ -1,0 +1,255 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>封神榜：伏魔三太子 · HD-2D 重制试玩版</title>
+<link rel="stylesheet" href="css/style.css?v=20270101v36">
+</head>
+<body>
+<div id="app">
+  <canvas id="gl"></canvas>
+
+  <!-- 浮动伤害数字 / 交互标记容器 -->
+  <div id="fx-layer"></div>
+
+  <!-- 地图进入标题卡（宣纸青铜框体 + 水墨印章） -->
+  <div id="map-banner" class="hidden">
+    <div class="banner-frame">
+      <div class="banner-sub">封神榜 · 伏魔三太子</div>
+      <div class="banner-title" id="map-banner-title">陈塘关</div>
+      <div class="banner-desc" id="map-banner-desc"></div>
+      <div class="banner-seal" id="map-banner-seal" aria-hidden="true">封神</div>
+    </div>
+  </div>
+
+  <!-- HUD -->
+  <div id="hud" class="hidden">
+    <div id="status-card" class="panel">
+      <div class="status-top-row">
+        <canvas id="hud-portrait" width="40" height="40" aria-hidden="true"></canvas>
+        <div class="status-main">
+          <div class="status-row">
+            <span class="hero-name" id="hud-main-name">哪吒</span>
+            <span class="lv" id="hud-lv">Lv.1</span>
+          </div>
+          <div class="bar-wrap"><div class="bar hp" id="hud-hp-bar"></div><span class="bar-txt" id="hud-hp">20/20</span></div>
+          <div class="qi-bar-row">
+            <div class="qi-bar-wrap"><div class="bar qi" id="hud-qi-bar"></div><span class="qi-bar-txt">战气 <span id="hud-qi">6/10</span></span></div>
+            <span class="money" id="hud-money">100 两</span>
+          </div>
+          <div class="equip-row" id="hud-equip">武器：无</div>
+          <div id="hud-main-badges" class="status-badges"></div>
+        </div>
+      </div>
+      <div id="party-extra-list" class="party-extra-list"></div>
+      <div id="hud-turn-badge" class="hud-turn-badge" style="display:none"></div>
+    </div>
+
+    <div id="right-col">
+      <button type="button" class="hud-fold-toggle" id="btn-menu" title="菜单 / 设置（Esc 或 H 展开/收起）" aria-expanded="false" aria-controls="hud-fold-panel"><span class="fold-icon">☰</span> 菜单 / 设置</button>
+      <div id="minimap-box" class="panel">
+        <div class="mm-title"><span id="hud-mapname">陈塘关</span><span class="mm-loc" id="hud-loc"></span></div>
+        <canvas id="minimap" width="168" height="168"></canvas>
+        <div class="mm-legend"><span><i class="dot l-chest"></i>宝箱</span><span><i class="dot l-warp"></i>传送</span><span><i class="dot l-npc"></i>NPC</span></div>
+      </div>
+      <button type="button" id="main-objective" class="main-objective" title="当前主线目标">探访陈塘关，查明东海异动</button>
+
+      <!-- 折叠收纳面板：工具按钮、快捷键说明与 FPS -->
+      <div id="hud-fold-panel" class="panel hidden">
+        <div class="fold-head"><span>菜单与设置</span><span class="fold-esc-hint">Esc / H 收起</span></div>
+        <div class="fold-grid">
+          <button class="btn small" id="btn-teleport" title="神行传送 (T)">神行传送</button>
+          <button class="btn small" id="btn-battle-test" title="立即触发一场遭遇战 (B)">打怪</button>
+          <button class="btn small ghost" id="btn-music" title="音乐开关 (M)">音乐：开</button>
+          <button class="btn small ghost" id="btn-help" title="查看玩法说明">帮助</button>
+        </div>
+        <div class="fold-grid one">
+          <button class="btn small" id="btn-bag-menu" title="打开行囊、装备、存档与画面设置">行囊与系统菜单</button>
+          <button class="btn small ghost" id="btn-fold-quest" title="执行当前主线引导（自动寻路 / 前往目标）">主线引导：寻路 / 前往</button>
+        </div>
+        <div class="fold-keys">
+          <div class="fold-keys-title">快捷键说明</div>
+          <div class="keys-line"><span class="kbd">WASD/方向键</span>移动 · <span class="kbd">空格/回车</span>交谈调查</div>
+          <div class="keys-line"><span class="kbd">Q/R</span>转视角 · <span class="kbd">滚轮</span>缩放 · <span class="kbd">F</span>镜头复位</div>
+          <div class="keys-line"><span class="kbd">B</span>遭遇战 · <span class="kbd">T</span>神行传送 · <span class="kbd">M</span>音乐</div>
+          <div class="keys-line"><span class="kbd">Esc</span> / <span class="kbd">H</span> 展开或收起本折叠菜单</div>
+        </div>
+        <div class="fold-foot"><span id="fold-explore-info">已探索 1/259</span><span id="fps-label">-- FPS</span></div>
+      </div>
+    </div>
+
+    <div id="interact-tip" class="hidden"></div>
+    <div id="toast"></div>
+
+    <!-- 触屏虚拟按键 -->
+    <div id="touch-pad" class="hidden">
+      <div class="dpad">
+        <button data-k="up">▲</button>
+        <button data-k="left">◀</button>
+        <button data-k="down">▼</button>
+        <button data-k="right">▶</button>
+      </div>
+      <button class="touch-battle" id="touch-battle" title="立即遇敌">战</button>
+      <button class="touch-act" id="touch-act">调查</button>
+    </div>
+
+  <!-- 竖屏提示 -->
+  <div id="rotate-tip">建议横屏游玩，双手操作视野更佳</div>
+  </div>
+
+  <!-- 对话框 -->
+  <div id="dialog" class="hidden">
+    <div class="dialog-head"><span class="dialog-name" id="dlg-name">哪吒</span><span class="dialog-next" id="dlg-next">▼ 空格继续</span></div>
+    <div class="dialog-body" id="dlg-text"></div>
+  </div>
+
+  <!-- 选择菜单（通用列表窗口：目标选择、道具、商店、传送、系统） -->
+  <div id="menu-win" class="panel hidden">
+    <div class="menu-title" id="menu-title">菜单</div>
+    <div class="menu-list" id="menu-list"></div>
+    <div class="menu-foot" id="menu-foot"></div>
+  </div>
+
+  <!-- 战斗指令栏 -->
+  <div id="battle-ui" class="hidden">
+    <div class="battle-banner" id="battle-banner"></div>
+    <div class="battle-bar panel">
+      <div class="battle-cmds" id="battle-cmds"></div>
+      <div class="battle-toggles">
+        <button class="btn small ghost" id="btn-auto-battle">自动战斗：关</button>
+        <button class="btn small ghost" id="btn-battle-speed" title="切换 1x / 2x 战斗倍速，同步加快动画与结算节奏">2x 倍速：关</button>
+      </div>
+      <div class="battle-info" id="battle-info">选择指令</div>
+    </div>
+    <div id="battle-targets"></div>
+  </div>
+
+  <!-- 0.35s 径向水墨遇敌转场层 -->
+  <div id="ink-wipe" aria-hidden="true"></div>
+
+  <!-- 淡入淡出遮罩 -->
+  <div id="fader"></div>
+
+  <!-- 标题画面 -->
+  <div id="title-screen">
+    <div class="title-inner">
+      <div class="title-tag">HD-2D 重制 · 试玩版</div>
+      <h1 class="game-logo">封神榜</h1>
+      <div class="game-subtitle">—— 伏魔三太子 ——</div>
+      <div class="title-desc">3D 立体光影场景 × 2D 高清像素纸片角色 × 移轴景深与泛光</div>
+      <div class="title-btns">
+        <button class="btn primary" id="btn-start">开始新的旅程</button>
+        <button class="btn" id="btn-continue" disabled>继续旅程</button>
+      </div>
+      <div class="title-controls">WASD/方向键 移动 · 空格 交谈/调查 · B 遭遇战 · T 神行传送 · Q/R 转视角</div>
+      <div class="title-credit">素材与数据取自开源项目 v5100v5100/FengShenBang · 原版《封神榜：伏魔三太子》(全崴资讯 C&amp;E Inc.) · 仅供学习交流</div>
+      <div class="load-wrap"><div class="load-bar"><div id="load-fill"></div></div><div id="load-text">正在加载 3D 引擎与地图数据（约 5MB）…</div></div>
+    </div>
+  </div>
+</div>
+
+<script>
+// Fusion Pixel 开源像素中文字体（SIL OFL）：优先 jsDelivr，失败自动尝试 unpkg，仍失败优雅回退无衬线体
+(function () {
+  var urls = [
+    'https://cdn.jsdelivr.net/npm/@fontsource/fusion-pixel-10px-monospaced-sc@6.0.2/400.css',
+    'https://unpkg.com/@fontsource/fusion-pixel-10px-monospaced-sc@6.0.2/400.css'
+  ];
+  window.__fsFontUrl = urls[0];
+  function next(i) {
+    if (i >= urls.length) { document.documentElement.classList.add('font-fallback-sans'); return; }
+    var l = document.createElement('link');
+    l.rel = 'stylesheet'; l.href = urls[i]; l.media = 'print';
+    l.onload = function () { l.media = 'all'; window.__fsPixelFontCssLoaded = true; };
+    l.onerror = function () { if (l.parentNode) l.parentNode.removeChild(l); next(i + 1); };
+    document.head.appendChild(l);
+  }
+  next(0);
+})();
+(function () {
+  var orig = console.warn;
+  console.warn = function (m) {
+    if (typeof m === 'string' && m.indexOf('deprecated with r150+') !== -1) return;
+    orig.apply(console, arguments);
+  };
+  // 弱网加载超时定时器（句柄暴露以便 WebGL 失败时 clearTimeout 取消）
+  window.__fsLoadSlowTimer = setTimeout(function () {
+    if (window.__fsWebGLFailed) return;
+    var t = document.getElementById('load-text');
+    if (t && (!window.Game || !Game.renderer)) {
+      t.textContent = '网络加载较慢…若长时间未动，请换手机自带浏览器(Safari/Chrome)重新打开';
+    }
+  }, 10000);
+
+  window.FS_CLEAR_LOAD_TIMERS = function () {
+    if (window.__fsLoadSlowTimer) { clearTimeout(window.__fsLoadSlowTimer); window.__fsLoadSlowTimer = null; }
+  };
+
+  function stopProgressAnim() {
+    var bar = document.querySelector('.load-bar');
+    if (bar) bar.classList.add('is-error');
+    var fill = document.getElementById('load-fill');
+    if (fill) {
+      fill.style.transition = 'none';
+      fill.style.animation = 'none';
+      fill.style.width = '100%'; // 静态满格红条
+      fill.style.background = '#d9534f';
+    }
+  }
+
+  // WebGL 上下文创建失败专用提示（detail 透传真实错误信息）
+  window.FS_REPORT_WEBGL_FAIL = function (detail) {
+    window.__fsWebGLFailed = true;
+    window.FS_CLEAR_LOAD_TIMERS();
+    stopProgressAnim();
+    var btn = document.getElementById('btn-start');
+    if (btn) { btn.disabled = true; btn.setAttribute('disabled', 'disabled'); btn.style.opacity = '0.45'; btn.style.cursor = 'not-allowed'; }
+    var cb = document.getElementById('btn-continue');
+    if (cb) { cb.disabled = true; cb.setAttribute('disabled', 'disabled'); cb.style.opacity = '0.4'; }
+    var t = document.getElementById('load-text');
+    if (t) {
+      t.style.color = '#ff9d8f';
+      t.style.lineHeight = '1.6';
+      var detailStr = (detail !== undefined && detail !== null && String(detail).trim() !== '') ? String(detail) : 'Error creating WebGL context.';
+      t.textContent = '无法创建 WebGL 图形上下文（' + detailStr + '）。请在浏览器设置中开启「硬件加速」并重启浏览器，或更换最新版 Chrome / Edge / Safari 打开。';
+    }
+  };
+
+  window.FS_REPORT_LOAD_FAIL = function (msg) {
+    window.FS_CLEAR_LOAD_TIMERS();
+    stopProgressAnim();
+    var btn = document.getElementById('btn-start');
+    if (btn) { btn.disabled = true; btn.style.opacity = '0.5'; }
+    var t = document.getElementById('load-text');
+    if (t) { t.style.color = '#ffb0a0'; t.textContent = msg + '。请刷新页面重试，或换用最新版 Chrome / Edge / Safari。'; }
+  };
+
+  window.addEventListener('error', function (ev) {
+    if (window.__fsWebGLFailed) return;
+    var t = document.getElementById('load-text');
+    if (t && !window.Game) t.textContent = '资源加载失败：' + (ev.message || '脚本未就绪') + '，请刷新或换浏览器重试';
+  });
+})();
+</script>
+<script defer src="js/vendor/three.min.js?v=20270101v36"></script>
+<script defer src="js/vendor/postprocessing.js?v=20270101v36"></script>
+<script defer src="js/data_core.js?v=20270101v36"></script>
+<script defer src="js/maps_data.js?v=20270101v36"></script>
+<script defer src="js/core.js?v=20270101v36"></script>
+<script defer src="js/pixel_atlas.js?v=20270101v36"></script>
+<script defer src="js/assets.js?v=20270101v36"></script>
+<script defer src="js/postfx.js?v=20270101v36"></script>
+<script defer src="js/billboard_trees.js?v=20270101v36"></script>
+<script defer src="js/world.js?v=20270101v36"></script>
+<script defer src="js/actors.js?v=20270101v36"></script>
+<script defer src="js/standee_char.js?v=20270101v36"></script>
+<script defer src="js/battle.js?v=20270101v36"></script>
+<script defer src="js/ui.js?v=20270101v36"></script>
+<script defer src="js/story_events.js?v=20270101v36"></script>
+<script defer src="js/story_ch2.js?v=20270101v36"></script>
+<script defer src="js/story_ch3.js?v=20270101v36"></script>
+<script defer src="js/quest.js?v=20270101v36"></script>
+<script defer src="js/game.js?v=20270101v36"></script>
+</body>
+</html>
